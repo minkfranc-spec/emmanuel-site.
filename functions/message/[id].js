@@ -176,8 +176,14 @@ export async function onRequestGet(context) {
     const msg = messages[index];
     const nextMsg = index > 0 ? messages[index - 1] : null;
     const prevMsg = index < messages.length - 1 ? messages[index + 1] : null;
-    return renderMessagePage(msg, prevMsg, nextMsg);
+    const res = renderMessagePage(msg, prevMsg, nextMsg);
+    if (context.request.method === 'HEAD') {
+      return new Response(null, { status: res.status, headers: res.headers });
+    }
+    return res;
   } catch (err) {
     return new Response('Erreur interne', { status: 500 });
   }
 }
+
+export const onRequestHead = onRequestGet;

@@ -27,14 +27,16 @@ ${urlsXml}
 </urlset>
 `;
 
-    return new Response(xml, {
+    return new Response(context.request.method === 'HEAD' ? null : xml, {
       status: 200,
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'no-store, no-cache, must-revalidate'
+        'Cache-Control': 'no-cache, must-revalidate'
       }
     });
   } catch (err) {
     return new Response('Erreur interne lors de la génération du sitemap', { status: 500 });
   }
 }
+
+export const onRequestHead = onRequestGet;
