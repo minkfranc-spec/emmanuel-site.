@@ -1,5 +1,5 @@
-const CACHE = 'emmanuel-v5';
-const STATIC = ['/index.html', '/styles.css', '/script.js', '/manifest.json'];
+const CACHE = 'emmanuel-v6';
+const STATIC = ['/styles.css', '/script.js', '/manifest.json'];
 
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
@@ -12,7 +12,13 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-    if (e.request.url.includes('data.json')) {
+    const url = e.request.url;
+    if (
+        e.request.mode === 'navigate' ||
+        url.includes('data.json') ||
+        url.includes('sitemap.xml') ||
+        url.includes('/message/')
+    ) {
         e.respondWith(fetch(e.request, { cache: 'no-store' }));
         return;
     }

@@ -249,15 +249,20 @@ function chargerFavoris() {
 
 async function fetchData() {
     const aujourdhui = dateAujourdhuiWAT();
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-        const { ts, data } = JSON.parse(cached);
-        const dateCache = dateAujourdhuiWAT(new Date(ts));
-        if (Date.now() - ts < CACHE_TTL && dateCache === aujourdhui) return data;
-    }
+    try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+            const { ts, data } = JSON.parse(cached);
+            const dateCache = dateAujourdhuiWAT(new Date(ts));
+            if (Date.now() - ts < CACHE_TTL && dateCache === aujourdhui) return data;
+        }
+    } catch (e) { /* Mode strict/privé : ignorer localStorage */ }
     const res = await fetch('data.json?v=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+    try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+    } catch (e) { /* Ignorer si stockage plein ou bloqué */ }
     return data;
 }
 
@@ -835,7 +840,7 @@ function fermerPartage() {
 
 function actionPartage(type) {
     const baseUrl = "https://emmanuel-dpv.pages.dev";
-    const urlMessage = idPartageTemp ? `${baseUrl}/#${idPartageTemp}` : baseUrl;
+    const urlMessage = idPartageTemp ? `${baseUrl}/message/${idPartageTemp}` : baseUrl;
     const messageComplet = `${titrePartageTemp}\n\n${msgPartageTemp}\n\nLire la suite : ${urlMessage}`;
     if (type === 'wa') { const w = window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(messageComplet), '_blank'); if (w) w.opener = null; }
     else if (type === 'fb') { const w = window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(urlMessage), '_blank'); if (w) w.opener = null; }

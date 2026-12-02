@@ -1,20 +1,4 @@
-/**
- * Cloudflare Pages Function pour /data.json
- * Filtre automatiquement data2.json côté serveur selon la date réelle du jour (Africa/Lagos),
- * afin d'empêcher toute triche via l'horloge de l'appareil visiteur.
- */
-
-function getTodayWAT(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Lagos',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(date);
-
-  const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${map.year}-${map.month}-${map.day}`;
-}
+import { loadPublishedData } from '../lib/messages.js';
 
 function buildHeaders(extra = {}) {
   return {
@@ -35,31 +19,9 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   try {
-    const data2Url = new URL('/data2.json', context.request.url);
-    const assetResponse = await context.env.ASSETS.fetch(data2Url);
-
-    if (!assetResponse.ok) {
-      return new Response(
-        JSON.stringify({ error: 'Impossible de charger data2.json' }),
-        { status: 500, headers: buildHeaders() }
-      );
-    }
-
-    const data2 = await assetResponse.json();
-    const aujourdhui = getTodayWAT();
-
-    const messagesFiltres = (Array.isArray(data2.messages) ? data2.messages : [])
-      .filter((msg) => msg && typeof msg.date === 'string' && msg.date <= aujourdhui)
-      .sort((a, b) => {
-        if (a.date !== b.date) return b.date.localeCompare(a.date);
-        return (b.id || 0) - (a.id || 0);
-      });
-
+    const { data2, messages } = await loadPublishedData(context);
     return new Response(
-      JSON.stringify({
-        ...data2,
-        messages: messagesFiltres
-      }),
+      JSON.stringify({ ...data2, messages }),
       { status: 200, headers: buildHeaders() }
     );
   } catch (err) {
