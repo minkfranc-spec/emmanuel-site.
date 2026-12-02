@@ -1,41 +1,14 @@
-name: Message du jour
+name: Message du jour (géré par Cloudflare Pages)
 
 on:
-  schedule:
-    - cron: '17 22 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  update:
+  info:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v4.2.2
-
-      - uses: actions/setup-node@v4.4.0
-        with:
-          node-version: '24'
-
-      - name: Ajouter le message du jour
-        run: node update-messages.js
-
-      - name: Commit et push
-        run: |
-          git config user.email "action@github.com"
-          git config user.name "GitHub Action"
-          if git diff --quiet data.json; then
-            echo "Aucun nouveau message aujourd'hui"
-          else
-            git add data.json
-            git commit -m "Message du $(TZ="Africa/Lagos" date "+%Y-%m-%d")"
-            git push
-          fi
-
-      - name: Déclencher le redéploiement Cloudflare Pages
-        run: |
-          curl -s -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}"
-          echo "✅ Redéploiement Cloudflare déclenché"
+      - name: Information
+        run: echo "Le filtrage quotidien de /data.json depuis data2.json est désormais géré en direct par Cloudflare Pages (functions/data.json.js)."
