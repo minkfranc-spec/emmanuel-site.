@@ -31,7 +31,7 @@ ${urlsXml}
       status: 200,
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'no-cache, must-revalidate'
+        'Cache-Control': 'public, max-age=300, must-revalidate'
       }
     });
   } catch (err) {
