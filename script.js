@@ -1,3 +1,4 @@
+window._loadStart = Date.now();
 let currentLang = 'fr';
 let tousLesMessages = [];
 let searchTimer = null;
@@ -323,8 +324,12 @@ async function chargerMessages() {
 
         const loader = document.getElementById('loading-screen');
         if (loader) {
-            loader.style.opacity = '0';
-            setTimeout(() => { loader.style.display = 'none'; }, 500);
+            const elapsed = Date.now() - window._loadStart;
+            const remaining = Math.max(0, 2000 - elapsed);
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => { loader.style.display = 'none'; }, 500);
+            }, remaining);
         }
     } catch (err) {
         console.error("Erreur:", err);
