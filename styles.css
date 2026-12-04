@@ -2,8 +2,8 @@
 html, body { margin: 0; padding: 0; width: 100%; background: #fdfdfd; color: #1a1a1a; font-family: 'Lora', serif; text-align: center; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-in-out; }
-#loading-bar-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: rgba(212,175,55,0.15); }
-#loading-bar { height: 100%; width: 0%; background: #d4af37; animation: loadProgress 2s cubic-bezier(0.4,0,0.2,1) forwards; }
+#loading-bar-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 5px; background: rgba(212,175,55,0.25); }
+#loading-bar { height: 100%; width: 0%; background: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,0.6); animation: loadProgress 2s cubic-bezier(0.4,0,0.2,1) forwards; }
 @keyframes loadProgress { 0% { width: 0%; } 60% { width: 75%; } 85% { width: 90%; } 100% { width: 100%; } }
 .welcome-text { font-family: 'Montserrat', sans-serif; font-size: 1.6em; font-weight: 700; color: #d4af37; letter-spacing: 6px; text-transform: uppercase; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 20px 40px; animation: welcomeEntry 2s forwards; opacity: 0; }
 
