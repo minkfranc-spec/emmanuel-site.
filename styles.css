@@ -3,9 +3,9 @@ html, body { margin: 0; padding: 0; width: 100%; background: #fdfdfd; color: #1a
 
 #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-in-out; }
 #loading-bar-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 5px; background: rgba(212,175,55,0.25); }
-#loading-bar { height: 100%; width: 0%; background: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,0.6); animation: loadProgress 2s cubic-bezier(0.4,0,0.2,1) forwards; }
+#loading-bar { height: 100%; width: 0%; background: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,0.6); animation: loadProgress 4s cubic-bezier(0.4,0,0.2,1) forwards; }
 #loading-msg { position: absolute; bottom: 14px; left: 0; width: 100%; text-align: center; font-family: 'Lora', serif; font-size: 0.85em; color: #d4af37; opacity: 0.9; letter-spacing: 2px; font-style: italic; }
-@keyframes loadProgress { 0% { width: 0%; } 60% { width: 75%; } 85% { width: 90%; } 100% { width: 100%; } }
+@keyframes loadProgress { 0% { width: 0%; } 50% { width: 60%; } 80% { width: 85%; } 95% { width: 95%; } 100% { width: 100%; } }
 .welcome-text { font-family: 'Montserrat', sans-serif; font-size: 1.6em; font-weight: 700; color: #d4af37; letter-spacing: 6px; text-transform: uppercase; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 20px 40px; animation: welcomeEntry 2s forwards; opacity: 0; }
 
 @keyframes welcomeEntry { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
@@ -198,6 +198,28 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 #contact-panel {
   max-width: calc(100vw - 40px);
   box-sizing: border-box;
+  width: min(280px, calc(100vw - 40px));
+}
+
+/* ── Zoom robustesse : boutons flottants et panneaux restent dans l'écran ── */
+#notif-bubble,
+.contact-btn,
+.favorites-float-btn {
+  right: max(10px, min(20px, 3vw));
+}
+.floating-container {
+  right: max(10px, min(20px, 3vw));
+}
+#notif-panel,
+#contact-panel {
+  right: max(10px, min(20px, 3vw));
+}
+
+/* ── Share modal : ne jamais dépasser l'écran ── */
+#shareModal {
+  box-sizing: border-box;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 /* ── Share options : wrap sur petit écran ── */

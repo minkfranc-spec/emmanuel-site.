@@ -325,7 +325,7 @@ async function chargerMessages() {
         const loader = document.getElementById('loading-screen');
         if (loader) {
             const elapsed = Date.now() - window._loadStart;
-            const remaining = Math.max(0, 2000 - elapsed);
+            const remaining = Math.max(0, 4000 - elapsed);
             setTimeout(() => {
                 loader.style.opacity = '0';
                 setTimeout(() => { loader.style.display = 'none'; }, 500);
