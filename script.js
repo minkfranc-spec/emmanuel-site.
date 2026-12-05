@@ -1,4 +1,21 @@
 window._loadStart = Date.now();
+
+// Niveaux de police : 0=normal, 1=grand, 2=très grand
+const FONT_LEVELS = [1, 1.15, 1.3];
+let fontLevel = parseInt(localStorage.getItem('emmFontLevel') || '0');
+
+function appliquerPolice() {
+    document.documentElement.style.fontSize = (FONT_LEVELS[fontLevel] * 16) + 'px';
+}
+
+function changerPolice(direction) {
+    fontLevel = Math.min(2, Math.max(0, fontLevel + direction));
+    localStorage.setItem('emmFontLevel', fontLevel);
+    appliquerPolice();
+}
+
+appliquerPolice();
+
 let currentLang = 'fr';
 let tousLesMessages = [];
 let searchTimer = null;
