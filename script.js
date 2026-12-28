@@ -521,7 +521,8 @@ function voirDetail(id, type, val) {
 }
 
 function revenirChrono(num) {
-    const btn = document.querySelectorAll('.month-btn')[num - 1];
+    const btn = document.querySelector(`.month-btn[data-mois="${num}"]`);
+    if (!btn) return;
     btn.classList.remove('active');
     afficherTitresDuMois(num, btn);
 }
@@ -618,6 +619,42 @@ function revenirAuxFavoris() {
     afficherFavoris();
 }
 
+function estAudioLisible(url) {
+    if (typeof url !== 'string') return false;
+    const valeur = url.trim();
+    return valeur !== '' && /^https:\/\//i.test(valeur);
+}
+
+function gererErreurAudio(audio) {
+    if (!audio || audio.dataset.erreurAudio === '1') return;
+    audio.dataset.erreurAudio = '1';
+    const card = audio.closest('.message-card');
+    const bloc = audio.closest('.audio-bloc');
+    const statut = document.createElement('p');
+    statut.className = 'audio-unavailable audio-erreur';
+    statut.textContent = 'Audio indisponible pour ce message.';
+    if (bloc) bloc.replaceWith(statut);
+    else audio.replaceWith(statut);
+
+    if (card && !card.querySelector('audio[src]')) {
+        const controles = card.querySelector('.lecture-controls');
+        if (controles) controles.remove();
+        if (lectureContineActive) arreterLectureContinue();
+    }
+}
+
+function jouerAudio(audio) {
+    if (!audio) return;
+    const lecture = audio.play();
+    if (lecture && typeof lecture.catch === 'function') {
+        lecture.catch((err) => {
+            if (audio.error || (err && err.name === 'NotSupportedError')) {
+                gererErreurAudio(audio);
+            }
+        });
+    }
+}
+
 function creerCard(msg, isPremiere = false) {
     const dateAffichee = formaterDateAffichage(msg.date, currentLang);
     const texteOriginal = t(msg, 'texte');
@@ -626,8 +663,17 @@ function creerCard(msg, isPremiere = false) {
     const texteFormate = texteOriginal.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
     const imgHtml = msg.image ? `<img src="${msg.image}" class="msg-img" loading="${isPremiere ? 'eager' : 'lazy'}" fetchpriority="${isPremiere ? 'high' : 'auto'}" alt="${titre}" data-original-src="${msg.image}" onerror="handleImageError(this)">` : '';
-    let audioHtml = msg.audio ? `<audio src="${msg.audio}" controls preload="none" style="width:100%;height:35px;margin:15px 0;border-radius:8px;" class="${isPremiere ? 'audio-premiere audio-invite' : ''}"></audio>` : '';
-    if (msg.audio2) audioHtml += `<audio src="${msg.audio2}" controls preload="none" style="width:100%;height:35px;margin:5px 0 15px 0;border-radius:8px;"></audio>`;
+    const audios = [];
+    if (estAudioLisible(msg.audio)) audios.push({ url: msg.audio, principal: true });
+    if (estAudioLisible(msg.audio2)) audios.push({ url: msg.audio2, principal: false });
+    let audioHtml = audios.map(item => {
+        const classes = item.principal && isPremiere ? 'audio-premiere audio-invite' : '';
+        const style = item.principal
+            ? 'width:100%;height:35px;margin:15px 0;border-radius:8px;'
+            : 'width:100%;height:35px;margin:5px 0 15px 0;border-radius:8px;';
+        return `<div class="audio-bloc"><audio src="${item.url}" controls preload="none" style="${style}" class="${classes}" onerror="gererErreurAudio(this)"></audio></div>`;
+    }).join('');
+    if (!audioHtml) audioHtml = `<p class="audio-unavailable">Version audio non disponible</p>`;
 
     const titreEnc = encodeTexte(titre);
     const texteEnc = encodeTexte(texteOriginal);
@@ -636,7 +682,7 @@ function creerCard(msg, isPremiere = false) {
     const favorite = messagesFavoris.has(Number(msg.id));
     const favoriteButton = `<button type="button" class="favorite-toggle${favorite ? ' is-favorite' : ''}" data-favorite-id="${msg.id}" data-tip="${translations[currentLang][favorite ? 'favoriteRemove' : 'favoriteAdd']}" aria-label="${translations[currentLang][favorite ? 'favoriteRemove' : 'favoriteAdd']}" aria-pressed="${favorite}" onclick="toggleFavori(${msg.id})">${favorite ? '❤️' : '🤍'}</button>`;
 
-    const boutonsLecture = msg.audio ? `
+    const boutonsLecture = audios.length ? `
         <div class="lecture-controls">
             <button class="btn-boucle" id="btn-boucle-${msg.id}" onclick="toggleBoucle('${cardId}', ${msg.id})" data-tip="${translations[currentLang].tipBoucle}">🔁</button>
             <button class="btn-continue" id="btn-continue-${msg.id}" onclick="toggleLectureContinue('${cardId}', ${msg.id})" data-tip="${translations[currentLang].tipContinue}">⏭</button>
@@ -769,7 +815,7 @@ function toggleBoucle(cardId, msgId) {
         if (btnContinue.classList.contains('actif')) arreterLectureContinue();
         audio.loop = true;
         btnBoucle.classList.add('actif');
-        audio.play().catch(() => {});
+        jouerAudio(audio);
         activerWakeLock();
         audio.addEventListener('pause', () => { arreterScrollSync(); libererWakeLock(); }, { once: true });
         demarrerScrollSync(card, audio);
@@ -804,7 +850,7 @@ function toggleLectureContinue(cardId, msgId) {
         archiveContext = { type: 'chrono', val: 0 };
         audio.addEventListener('ended', surFinAudio, { once: true });
         audio.currentTime = 0;
-        audio.play().catch(() => {});
+        jouerAudio(audio);
         activerWakeLock();
         demarrerScrollSync(card, audio);
     }
@@ -831,9 +877,7 @@ function surFinAudio() {
         document.getElementById('message-detail').innerHTML = creerCard(nextMsg) + btnRetour;
         // Ouvrir la section archives si elle est fermée
         document.getElementById('archiveSection').style.display = 'block';
-        scrollTransition = true;
         document.getElementById('message-detail').scrollIntoView({ behavior: 'smooth' });
-        setTimeout(() => { scrollTransition = false; }, 1000);
         const audio = document.getElementById('card-' + nextMsg.id)?.querySelector('audio');
         if (audio) {
             const btn = document.getElementById('btn-continue-' + nextMsg.id);
@@ -841,7 +885,7 @@ function surFinAudio() {
             const btnScroll = document.getElementById('btn-scroll-' + nextMsg.id);
             if (btnScroll) btnScroll.classList.add('actif');
             audio.addEventListener('ended', surFinAudio, { once: true });
-            audio.play().catch(() => {});
+            jouerAudio(audio);
             activerWakeLock();
             const nextCard = document.getElementById('card-' + nextMsg.id);
             if (nextCard) demarrerScrollSync(nextCard, audio);
@@ -876,9 +920,7 @@ function surFinAudio() {
         }
         if (audioSuivant) {
             const cardSuivante = audioSuivant.closest('.message-card');
-            scrollTransition = true;
             cardSuivante?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            setTimeout(() => { scrollTransition = false; }, 1000);
             const msgIdSuivant = cardSuivante?.id?.replace('card-', '');
             if (msgIdSuivant) {
                 const btnC = document.getElementById('btn-continue-' + msgIdSuivant);
@@ -887,7 +929,7 @@ function surFinAudio() {
                 if (btnS) btnS.classList.add('actif');
             }
             audioSuivant.addEventListener('ended', surFinAudio, { once: true });
-            audioSuivant.play().catch(() => {});
+            jouerAudio(audioSuivant);
             activerWakeLock();
             if (cardSuivante) demarrerScrollSync(cardSuivante, audioSuivant);
         } else {
@@ -1114,6 +1156,9 @@ function flashLabel(labelId) {
 
 function afficherAccueil() {
     arreterLectureContinue();
+    const statut = document.getElementById('search-status');
+    const recherche = document.getElementById('searchInput');
+    if (statut && recherche && !recherche.value.trim()) statut.textContent = '';
     const container = document.getElementById('flux-messages');
     const derniers = [...tousLesMessages].sort(trierParMoisJourDecroissant).slice(0, 3);
     container.innerHTML = derniers.map((msg, i) => creerCard(msg, i === 0)).join('');
@@ -1133,7 +1178,26 @@ function toggleArchives() {
 
 function genererBoutonsMois() {
     const grid = document.getElementById('monthGrid');
-    grid.innerHTML = moisNoms[currentLang].map((nom, i) => `<button class="month-btn" onclick="afficherTitresDuMois(${i + 1}, this)">${nom}</button>`).join('');
+    const moisCourant = Number(dateAujourdhuiWAT().slice(5, 7));
+    const compteurs = new Map();
+    tousLesMessages.forEach(msg => {
+        const num = numeroMois(msg.date);
+        if (num >= 1 && num <= 12) compteurs.set(num, (compteurs.get(num) || 0) + 1);
+    });
+    const moisPublies = [...compteurs.keys()]
+        .filter(num => compteurs.get(num) > 0)
+        .sort((a, b) => {
+            if (a === moisCourant) return -1;
+            if (b === moisCourant) return 1;
+            return b - a;
+        });
+    grid.innerHTML = moisPublies.map(num => {
+        const estCourant = num === moisCourant;
+        const nb = compteurs.get(num);
+        const badge = estCourant ? '<span class="month-badge">Ce mois-ci</span>' : '';
+        const compteur = `<span class="month-count">${nb} message${nb > 1 ? 's' : ''}</span>`;
+        return `<button class="month-btn${estCourant ? ' current' : ''}" data-mois="${num}" onclick="afficherTitresDuMois(${num}, this)"><span class="month-name">${moisNoms[currentLang][num - 1]}</span><span class="month-meta">${badge}${compteur}</span></button>`;
+    }).join('');
 }
 
 function afficherTitresDuMois(numMois, btn) {
@@ -1149,25 +1213,43 @@ function afficherTitresDuMois(numMois, btn) {
     btn.classList.add('active');
     detail.innerHTML = '';
     const filtered = tousLesMessages.filter(msg => numeroMois(msg.date) === Number(numMois)).sort((a, b) => a.id - b.id);
+    if (!filtered.length) {
+        liste.innerHTML = `<div class="empty-result">Aucun message publié pour ce mois.</div>`;
+        return;
+    }
     liste.innerHTML = filtered.map(msg => `<div class="titre-archive-item" onclick="voirDetail(${msg.id}, 'chrono', ${numMois})">${t(msg, 'titre')}</div>`).join('');
 }
 
 function filtrerMessages() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-        const query = document.getElementById('searchInput').value.toLowerCase();
+        const requeteAffichee = document.getElementById('searchInput').value.trim();
+        const query = requeteAffichee.toLowerCase();
         const container = document.getElementById('flux-messages');
-        if (query === "") { afficherAccueil(); return; }
+        const statut = document.getElementById('search-status');
+        if (query === "") {
+            if (statut) statut.textContent = '';
+            afficherAccueil();
+            return;
+        }
         const resultats = tousLesMessages.filter(msg => {
             const searchIn = ((msg.titre || "") + (msg.titre_en || "") + (msg.texte || "") + (msg.texte_en || "") + (msg.categorie || "") + (msg.categorie_en || "")).toLowerCase();
             return searchIn.includes(query);
         });
-        container.innerHTML = resultats.sort(trierParMoisJourDecroissant).map(msg => creerCard(msg)).join('');
+        if (!resultats.length) {
+            const vide = document.createElement('div');
+            vide.className = 'empty-result';
+            vide.textContent = `Aucun message trouvé pour « ${requeteAffichee} ».`;
+            container.replaceChildren(vide);
+        } else {
+            container.innerHTML = resultats.sort(trierParMoisJourDecroissant).map(msg => creerCard(msg)).join('');
+        }
+        if (statut) {
+            statut.textContent = `${resultats.length} résultat${resultats.length > 1 ? 's' : ''} pour « ${requeteAffichee} »`;
+        }
     }, 50);
 }
 
-let lastScrollY = window.scrollY;
-let scrollTransition = false;
 const REQUETE_FLOTTANTS_MOBILE = '(max-width: 600px), (max-height: 500px) and (orientation: landscape)';
 let minuterieFlottants = null;
 
@@ -1198,11 +1280,6 @@ window.onscroll = function() {
     document.getElementById("scrollTopLink").style.display = scrollY > 400 ? "flex" : "none";
     document.getElementById("tousLink").style.display = scrollY > 400 ? "flex" : "none";
     document.getElementById("scrollBottomLink").style.display = (scrollY > 400 && !atBottom) ? "flex" : "none";
-    if (lectureContineActive && !scrollTransition && scrollY > lastScrollY + 30) {
-        arreterLectureContinue();
-        afficherAccueil();
-    }
-    lastScrollY = scrollY;
 };
 
 document.addEventListener('DOMContentLoaded', () => {

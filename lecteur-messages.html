@@ -423,12 +423,25 @@
       font-weight: 700;
     }
 
+    .message-play:disabled {
+      opacity: .65;
+      cursor: default;
+    }
+
+    .audio-unavailable {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: .76rem;
+      font-style: italic;
+    }
+
     .empty-state {
       padding: 22px 16px;
       border: 1px dashed var(--line);
       border-radius: 15px;
       color: var(--muted);
       text-align: center;
+      overflow-wrap: anywhere;
     }
 
     .player {
@@ -1337,7 +1350,7 @@
         renderMessages(findMessages(q));
       });
 
-      // ── Favoris — chargement depuis favoris.json (GitHub) puis localStorage ──
+      // ── Favoris — localStorage source de vérité, fusion sans perte avec favoris.json non vide ──
       async function loadFavorites() {
         let remoteIds = null;
         try {
@@ -1349,24 +1362,26 @@
             }
           }
         } catch {
-          // silencieux — on tombera sur le localStorage
+          // silencieux — le localStorage reste la source de vérité
         }
 
-        if (remoteIds !== null) {
-          favoriteIds = new Set(remoteIds);
-          // Synchronise le localStorage avec la source distante
-          try { localStorage.setItem('emmanuel_favorite_messages_v1', JSON.stringify(remoteIds)); } catch {}
-        } else {
-          // Fallback localStorage si favoris.json inaccessible
-          try {
-            const saved = JSON.parse(localStorage.getItem('emmanuel_favorite_messages_v1') || '[]');
-            if (!Array.isArray(saved)) throw new Error('Format favoris invalide.');
-            favoriteIds = new Set(saved.filter((id) => Number.isSafeInteger(id) && id > 0));
-          } catch (error) {
-            console.error('Impossible de charger les favoris.', error);
-            favoriteIds = new Set();
-          }
+        let localIds = [];
+        try {
+          const saved = JSON.parse(localStorage.getItem('emmanuel_favorite_messages_v1') || '[]');
+          if (!Array.isArray(saved)) throw new Error('Format favoris invalide.');
+          localIds = saved.filter((id) => Number.isSafeInteger(id) && id > 0);
+        } catch (error) {
+          console.error('Impossible de charger les favoris locaux.', error);
+          localIds = [];
         }
+
+        // Un favoris.json vide ou inaccessible ne remplace jamais le stockage local.
+        // S'il contient des IDs, on fusionne sans perte avec les favoris locaux.
+        const fusion = remoteIds && remoteIds.length > 0
+          ? [...new Set([...localIds, ...remoteIds])]
+          : [...new Set(localIds)];
+        favoriteIds = new Set(fusion);
+        try { localStorage.setItem('emmanuel_favorite_messages_v1', JSON.stringify(fusion)); } catch {}
         updateFavoriteButtons();
       }
 
@@ -1660,6 +1675,12 @@
         return IMAGE_URL_PATTERN.test(href) ? href : '';
       }
 
+      function playableAudioUrl(value) {
+        if (!value || typeof value !== 'string') return '';
+        if (isPlaceholderLink(value)) return '';
+        return validMediaUrl(value);
+      }
+
       function imageUrlIssue(value) {
         if (!value || value === '') return null; // champ absent = pas d'erreur ici (géré ailleurs)
         if (isPlaceholderLink(value)) return `image : lien placeholder détecté ("${value.trim()}") — remplacer par une vraie URL.`;
@@ -1884,6 +1905,11 @@
             }
           });
           article.append(play);
+        } else {
+          const audioNote = document.createElement('p');
+          audioNote.className = 'audio-unavailable';
+          audioNote.textContent = 'Version audio non disponible';
+          article.append(audioNote);
         }
         return article;
       }
@@ -1895,7 +1921,17 @@
         const scrollY = keepScroll ? window.scrollY : 0;
 
         const fragment = document.createDocumentFragment();
-        for (const message of list) fragment.append(createMessageCard(message));
+        if (!list.length) {
+          const empty = document.createElement('p');
+          empty.className = 'empty-state';
+          const query = elements.search.value.trim();
+          empty.textContent = query
+            ? `Aucun message trouvé pour « ${query} ».`
+            : 'Aucun message disponible.';
+          fragment.append(empty);
+        } else {
+          for (const message of list) fragment.append(createMessageCard(message));
+        }
 
         elements.list.replaceChildren(fragment);
         elements.resultCount.textContent = elements.search.value.trim()
@@ -1909,7 +1945,7 @@
         const tracks = [];
         for (const message of list) {
           for (const field of ['audio', 'audio2']) {
-            const url = validMediaUrl(message[field]);
+            const url = playableAudioUrl(message[field]);
             if (url) {
               tracks.push({
                 id: String(message.id ?? ''),
@@ -2241,6 +2277,27 @@
         }
       }
 
+      function markMessageAudioUnavailable(track) {
+        if (!track) return;
+        const card = document.getElementById(`message-${Number(track.id) || 0}`);
+        if (!card) return;
+        card.classList.add('is-unavailable');
+        const play = card.querySelector('.message-play');
+        if (play) {
+          play.disabled = true;
+          play.textContent = 'Audio indisponible';
+          play.setAttribute('aria-pressed', 'false');
+          play.title = 'Le fichier audio de ce message n’est pas disponible.';
+        }
+        let note = card.querySelector('.audio-unavailable');
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'audio-unavailable';
+          card.append(note);
+        }
+        note.textContent = 'Audio indisponible pour ce message.';
+      }
+
       async function playTrack(index) {
         if (index < 0 || index >= playlist.length) {
           stopPlayback('Lecture terminée.');
@@ -2292,6 +2349,9 @@
           setTimeout(done, waitTimeout);
         });
 
+        // La piste a échoué ou l'utilisateur a arrêté pendant l'attente
+        if (stopAfterTrack || playlist[trackIndex] !== track) return;
+
         // Attache le handler de buffering avant de lancer la lecture
         attachBufferingHandler(elements.audio);
 
@@ -2311,8 +2371,9 @@
             }, prefetchDelay);
           }
         } catch {
-          elements.playerStatus.textContent = 'Audio indisponible · passage au suivant…';
-          playTrack(index + 1);
+          if (stopAfterTrack || playlist[trackIndex] !== track) return;
+          markMessageAudioUnavailable(track);
+          stopPlayback('Audio indisponible pour ce message.');
         }
       }
 
@@ -2352,6 +2413,14 @@
         playTrack(trackIndex + 1);
       });
 
+      elements.audio.addEventListener('error', () => {
+        if (nativePlayback || stopAfterTrack) return;
+        const track = playlist[trackIndex];
+        if (!track || !elements.audio.getAttribute('src')) return;
+        markMessageAudioUnavailable(track);
+        stopPlayback('Audio indisponible pour ce message.');
+      });
+
       elements.audio.addEventListener('play', () => {
         if (!nativePlayback && 'mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       });
@@ -2386,12 +2455,11 @@
         searchTimer = setTimeout(() => {
           const results = findMessages(val);
           renderMessages(results);
+          elements.searchSummary.textContent = '';
 
           // Suggestions uniquement si 0 résultat et requête non vide
           if (results.length === 0 && normalize(val).length >= 3) {
             suggestionTimer = setTimeout(() => showSuggestion(val), 300);
-          } else {
-            elements.searchSummary.textContent = '';
           }
         }, delay);
       });

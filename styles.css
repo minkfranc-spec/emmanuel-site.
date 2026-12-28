@@ -34,6 +34,10 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .search-input { width: 100%; padding: 12px 40px 12px 20px; border-radius: 30px; border: 1px solid #eee; font-family: 'Montserrat', sans-serif; font-size: 0.85em; transition: 0.3s; outline: none; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
 .search-input:focus { border-color: #d4af37; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.15); }
 .search-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #d4af37; font-size: 1.1em; pointer-events: none; }
+.search-status { width: 85%; max-width: 400px; min-height: 1.2em; margin: -15px auto 15px; font-family: 'Montserrat', sans-serif; font-size: 0.78em; color: #666; overflow-wrap: anywhere; }
+.search-status:empty { display: none; }
+.empty-result { width: 92%; max-width: 540px; margin: 25px auto; padding: 20px 18px; border: 1px dashed var(--or-texte); border-radius: 12px; background: #fff; color: #555; font-family: 'Montserrat', sans-serif; font-size: 0.9em; line-height: 1.5; overflow-wrap: anywhere; }
+.audio-unavailable { margin: 10px 0 12px; color: #777; font-family: 'Montserrat', sans-serif; font-size: 0.78em; font-style: italic; text-align: left; }
 
 .message-card { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); width: 92%; max-width: 540px; margin: 25px auto; text-align: left; border-top: 6px solid #d4af37; animation: blockDance 0.8s ease-out forwards; overflow-wrap: anywhere; }
 .msg-img { width: 100%; border-radius: 10px; margin-bottom: 20px; display: block; }
@@ -68,8 +72,14 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .nav-btn { font-family: 'Montserrat', sans-serif; background: white; border: 2px solid var(--or-texte); color: var(--or-texte); padding: 10px 15px; border-radius: 30px; cursor: pointer; font-weight: 900; font-size: 11px; text-transform: uppercase; transition: 0.3s; }
 .nav-btn.active { background: var(--or-decoration); color: #1a1a1a; }
 .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-.month-btn { font-family: 'Montserrat', sans-serif; background: white; border: 1px solid var(--or-texte); color: var(--or-texte); padding: 12px 5px; border-radius: 8px; cursor: pointer; font-size: 10px; font-weight: 700; }
+.month-btn { font-family: 'Montserrat', sans-serif; background: white; border: 1px solid var(--or-texte); color: var(--or-texte); padding: 10px 5px; border-radius: 8px; cursor: pointer; font-size: 10px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; line-height: 1.25; }
 .month-btn.active { background: var(--or-decoration); color: #1a1a1a; }
+.month-btn.current { border: 2px solid var(--or-decoration); background: #fff8e1; }
+.month-btn.current.active { background: var(--or-decoration); }
+.month-name { font-size: 10px; }
+.month-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.month-badge { font-size: 8px; font-weight: 900; letter-spacing: 0.2px; color: var(--or-texte); }
+.month-count { font-size: 8px; font-weight: 600; opacity: 0.82; }
 .theme-select-container { margin-bottom: 20px; padding: 0 10px; }
 .theme-dropdown { width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #d4af37; background: white; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 14px; color: #1a1a1a; outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 15px center; }
 .titre-archive-item { background: #fff; border: 1px solid #eee; padding: 15px; margin: 8px 0; border-radius: 10px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 0.85em; font-weight: 700; text-align: left; animation: blockDance 0.5s ease-out; }
@@ -154,6 +164,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .btn-boucle.actif, .btn-continue.actif, .btn-scroll.actif { background: var(--or-decoration); color: #1a1a1a; opacity: 1; box-shadow: 0 0 10px rgba(212,175,55,0.5); }
 [data-tip] { position: relative; }
 [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #d4af37; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 700; white-space: nowrap; padding: 5px 10px; border-radius: 20px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 10; }
+.favorite-toggle[data-tip]::after { left: auto; right: 0; transform: none; }
 [data-tip]:hover::after, [data-tip]:focus::after { opacity: 1; }
 
 @keyframes invitePlay { 0%, 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0.0); } 50% { box-shadow: 0 0 0 6px rgba(212,175,55,0.35); } }
