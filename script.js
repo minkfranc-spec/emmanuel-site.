@@ -18,6 +18,7 @@ appliquerPolice();
 
 let currentLang = 'fr';
 let tousLesMessages = [];
+let indexRechercheAccueil = [];
 let searchTimer = null;
 let msgPartageTemp = "";
 let titrePartageTemp = "";
@@ -380,6 +381,7 @@ async function chargerMessages() {
         const listeBrute = data.messages || [];
         const aujourdhui = dateAujourdhuiWAT();
         tousLesMessages = selectMessagesPublies(listeBrute, aujourdhui);
+        construireIndexRechercheAccueil();
 
         const syslang = (navigator.language || navigator.userLanguage || 'fr').toLowerCase();
         const lang = syslang.startsWith('en') ? 'en' : syslang.startsWith('es') ? 'es' : 'fr';
@@ -1158,6 +1160,8 @@ function afficherAccueil() {
     arreterLectureContinue();
     const statut = document.getElementById('search-status');
     const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    if (recherche && boutonEffacer) boutonEffacer.hidden = !recherche.value;
     if (statut && recherche && !recherche.value.trim()) statut.textContent = '';
     const container = document.getElementById('flux-messages');
     const derniers = [...tousLesMessages].sort(trierParMoisJourDecroissant).slice(0, 3);
@@ -1220,29 +1224,166 @@ function afficherTitresDuMois(numMois, btn) {
     liste.innerHTML = filtered.map(msg => `<div class="titre-archive-item" onclick="voirDetail(${msg.id}, 'chrono', ${numMois})">${t(msg, 'titre')}</div>`).join('');
 }
 
+function normaliserRechercheAccueil(valeur) {
+    return String(valeur ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('fr')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
+function construireIndexRechercheAccueil() {
+    indexRechercheAccueil = tousLesMessages.map(msg => ({
+        msg,
+        id: normaliserRechercheAccueil(msg.id),
+        date: normaliserRechercheAccueil(msg.date),
+        texte: normaliserRechercheAccueil([
+            msg.id,
+            msg.date,
+            msg.titre,
+            msg.titre_en,
+            msg.texte,
+            msg.texte_en,
+            msg.categorie,
+            msg.categorie_en,
+            msg.theme,
+            msg.theme_en
+        ].join(' '))
+    }));
+}
+
+function rechercherMessagesAccueil(requete) {
+    const requeteNormalisee = normaliserRechercheAccueil(requete);
+    if (!requeteNormalisee) return [...tousLesMessages];
+    if (!indexRechercheAccueil.length && tousLesMessages.length) construireIndexRechercheAccueil();
+
+    const requeteBrute = requete.trim();
+    if (/^\d+$/.test(requeteBrute)) {
+        const parId = tousLesMessages.filter(msg => Number(msg.id) === Number(requeteBrute));
+        if (parId.length) return parId.sort(trierParMoisJourDecroissant);
+    }
+
+    const deuxChiffres = valeur => String(valeur).padStart(2, '0');
+    let dateIso = '';
+    let correspondanceDate = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(requeteBrute);
+    if (correspondanceDate) {
+        dateIso = `${correspondanceDate[1]}-${deuxChiffres(correspondanceDate[2])}-${deuxChiffres(correspondanceDate[3])}`;
+    } else {
+        correspondanceDate = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(requeteBrute);
+        if (correspondanceDate) {
+            dateIso = `${correspondanceDate[3]}-${deuxChiffres(correspondanceDate[2])}-${deuxChiffres(correspondanceDate[1])}`;
+        }
+    }
+    if (dateIso) {
+        return tousLesMessages
+            .filter(msg => msg.date === dateIso)
+            .sort(trierParMoisJourDecroissant);
+    }
+
+    const termes = requeteNormalisee.split(' ').filter(Boolean);
+    return indexRechercheAccueil
+        .filter(entree => termes.every(terme => entree.texte.includes(terme)))
+        .map(entree => entree.msg)
+        .sort(trierParMoisJourDecroissant);
+}
+
+function echapperHtmlAccueil(valeur) {
+    return String(valeur ?? '').replace(/[&<>"']/g, car => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[car]));
+}
+
+function extraireExtraitRechercheAccueil(texte) {
+    const propre = String(texte || '')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return propre.length > 140 ? `${propre.slice(0, 139).trimEnd()}…` : propre;
+}
+
+function creerResultatRechercheAccueil(msg) {
+    const date = formaterDateAffichage(msg.date, currentLang);
+    const titre = t(msg, 'titre');
+    const categorie = t(msg, 'categorie');
+    const extrait = extraireExtraitRechercheAccueil(t(msg, 'texte'));
+    const meta = categorie ? `${date} · ${categorie}` : date;
+    return `<article class="search-result-item" data-id="${msg.id}">
+        <button type="button" class="search-result-summary" aria-expanded="false" onclick="toggleResultatRechercheAccueil(this)">
+            <span class="search-result-title">${echapperHtmlAccueil(titre)}</span>
+            <span class="search-result-meta">${echapperHtmlAccueil(meta)}</span>
+            <span class="search-result-excerpt">${echapperHtmlAccueil(extrait)}</span>
+            <span class="search-result-toggle-label">Ouvrir ▾</span>
+        </button>
+        <div class="search-result-detail" hidden></div>
+    </article>`;
+}
+
+function toggleResultatRechercheAccueil(button) {
+    const item = button.closest('.search-result-item');
+    if (!item) return;
+    const detail = item.querySelector('.search-result-detail');
+    const label = button.querySelector('.search-result-toggle-label');
+    const ouvert = button.getAttribute('aria-expanded') === 'true';
+    if (ouvert) {
+        button.setAttribute('aria-expanded', 'false');
+        item.classList.remove('open');
+        detail.hidden = true;
+        if (label) label.textContent = 'Ouvrir ▾';
+        return;
+    }
+    if (!detail.dataset.loaded) {
+        const msg = tousLesMessages.find(m => Number(m.id) === Number(item.dataset.id));
+        if (!msg) return;
+        detail.innerHTML = creerCard(msg);
+        detail.dataset.loaded = '1';
+    }
+    detail.hidden = false;
+    item.classList.add('open');
+    button.setAttribute('aria-expanded', 'true');
+    if (label) label.textContent = 'Fermer ▴';
+}
+
+function effacerRechercheAccueil() {
+    clearTimeout(searchTimer);
+    const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    const statut = document.getElementById('search-status');
+    if (recherche) {
+        recherche.value = '';
+        recherche.focus();
+    }
+    if (boutonEffacer) boutonEffacer.hidden = true;
+    if (statut) statut.textContent = '';
+    afficherAccueil();
+}
+
 function filtrerMessages() {
+    const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    if (boutonEffacer && recherche) boutonEffacer.hidden = !recherche.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
         const requeteAffichee = document.getElementById('searchInput').value.trim();
-        const query = requeteAffichee.toLowerCase();
         const container = document.getElementById('flux-messages');
         const statut = document.getElementById('search-status');
-        if (query === "") {
+        if (!normaliserRechercheAccueil(requeteAffichee)) {
             if (statut) statut.textContent = '';
             afficherAccueil();
             return;
         }
-        const resultats = tousLesMessages.filter(msg => {
-            const searchIn = ((msg.titre || "") + (msg.titre_en || "") + (msg.texte || "") + (msg.texte_en || "") + (msg.categorie || "") + (msg.categorie_en || "")).toLowerCase();
-            return searchIn.includes(query);
-        });
+        const resultats = rechercherMessagesAccueil(requeteAffichee);
         if (!resultats.length) {
             const vide = document.createElement('div');
             vide.className = 'empty-result';
             vide.textContent = `Aucun message trouvé pour « ${requeteAffichee} ».`;
             container.replaceChildren(vide);
         } else {
-            container.innerHTML = resultats.sort(trierParMoisJourDecroissant).map(msg => creerCard(msg)).join('');
+            container.innerHTML = `<div class="search-results">${resultats.map(creerResultatRechercheAccueil).join('')}</div>`;
         }
         if (statut) {
             statut.textContent = `${resultats.length} résultat${resultats.length > 1 ? 's' : ''} pour « ${requeteAffichee} »`;

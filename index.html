@@ -153,6 +153,7 @@
     <div class="search-container">
         <input type="text" id="searchInput" class="search-input" placeholder="Rechercher un message..." oninput="filtrerMessages()">
         <span class="search-icon">🔍</span>
+        <button type="button" id="clear-search" class="clear-search" aria-label="Effacer la recherche" title="Effacer" onclick="effacerRechercheAccueil()" hidden>×</button>
     </div>
     <div id="search-status" class="search-status" role="status" aria-live="polite"></div>
 

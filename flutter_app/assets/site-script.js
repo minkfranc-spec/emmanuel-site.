@@ -1,5 +1,24 @@
+window._loadStart = Date.now();
+
+// Niveaux de police : 0=normal, 1=grand, 2=très grand
+const FONT_LEVELS = [1, 1.15, 1.3];
+let fontLevel = parseInt(localStorage.getItem('emmFontLevel') || '0');
+
+function appliquerPolice() {
+    document.documentElement.style.fontSize = (FONT_LEVELS[fontLevel] * 16) + 'px';
+}
+
+function changerPolice(direction) {
+    fontLevel = Math.min(2, Math.max(0, fontLevel + direction));
+    localStorage.setItem('emmFontLevel', fontLevel);
+    appliquerPolice();
+}
+
+appliquerPolice();
+
 let currentLang = 'fr';
 let tousLesMessages = [];
+let indexRechercheAccueil = [];
 let searchTimer = null;
 let msgPartageTemp = "";
 let titrePartageTemp = "";
@@ -60,6 +79,67 @@ let messagesFavoris = new Set();
 
 function dateAujourdhuiWAT(date = new Date()) {
     return date.toLocaleDateString('sv-SE', { timeZone: 'Africa/Lagos' });
+}
+
+function cleMoisJour(date) {
+    return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? date.slice(5, 10)
+        : '';
+}
+
+function estAnneeBissextile(annee) {
+    return (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
+}
+
+function numeroMois(date) {
+    const cle = cleMoisJour(date);
+    return cle ? Number(cle.slice(0, 2)) : 0;
+}
+
+function trierParMoisJourDecroissant(a, b) {
+    const cleA = cleMoisJour(a && a.date);
+    const cleB = cleMoisJour(b && b.date);
+    if (cleA !== cleB) return cleB.localeCompare(cleA);
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+}
+
+function selectMessagesPublies(messages, aujourdhui = dateAujourdhuiWAT()) {
+    const cleAujourdhui = cleMoisJour(aujourdhui);
+    if (!cleAujourdhui) return [];
+
+    const annee = Number(aujourdhui.slice(0, 4));
+    const bissextile = estAnneeBissextile(annee);
+    const vus = new Set();
+
+    return (Array.isArray(messages) ? messages : [])
+        .filter(msg => {
+            if (!msg || typeof msg.date !== 'string') return false;
+            const cle = cleMoisJour(msg.date);
+            if (!cle || cle > cleAujourdhui) return false;
+            if (cle === '02-29' && !bissextile) return false;
+            return true;
+        })
+        .sort((a, b) => {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        })
+        .filter(msg => {
+            const cle = cleMoisJour(msg.date);
+            if (vus.has(cle)) return false;
+            vus.add(cle);
+            return true;
+        })
+        .sort(trierParMoisJourDecroissant);
+}
+
+function formaterDateAffichage(date, lang) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+    if (!match) return String(date || '');
+    const [, annee, mois, jour] = match;
+    if (lang === 'en') return `${Number(mois)}/${Number(jour)}/${annee}`;
+    if (lang === 'es') return `${Number(jour)}/${Number(mois)}/${annee}`;
+    return `${jour}/${mois}/${annee}`;
 }
 
 const moisNoms = {
@@ -249,15 +329,20 @@ function chargerFavoris() {
 
 async function fetchData() {
     const aujourdhui = dateAujourdhuiWAT();
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-        const { ts, data } = JSON.parse(cached);
-        const dateCache = dateAujourdhuiWAT(new Date(ts));
-        if (Date.now() - ts < CACHE_TTL && dateCache === aujourdhui) return data;
-    }
+    try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+            const { ts, data } = JSON.parse(cached);
+            const dateCache = dateAujourdhuiWAT(new Date(ts));
+            if (Date.now() - ts < CACHE_TTL && dateCache === aujourdhui) return data;
+        }
+    } catch (e) { /* Mode strict/privé : ignorer localStorage */ }
     const res = await fetch('data.json?v=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+    try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+    } catch (e) { /* Ignorer si stockage plein ou bloqué */ }
     return data;
 }
 
@@ -295,7 +380,8 @@ async function chargerMessages() {
 
         const listeBrute = data.messages || [];
         const aujourdhui = dateAujourdhuiWAT();
-        tousLesMessages = listeBrute.filter(msg => msg.date <= aujourdhui);
+        tousLesMessages = selectMessagesPublies(listeBrute, aujourdhui);
+        construireIndexRechercheAccueil();
 
         const syslang = (navigator.language || navigator.userLanguage || 'fr').toLowerCase();
         const lang = syslang.startsWith('en') ? 'en' : syslang.startsWith('es') ? 'es' : 'fr';
@@ -318,8 +404,12 @@ async function chargerMessages() {
 
         const loader = document.getElementById('loading-screen');
         if (loader) {
-            loader.style.opacity = '0';
-            setTimeout(() => { loader.style.display = 'none'; }, 500);
+            const elapsed = Date.now() - window._loadStart;
+            const remaining = Math.max(0, 4000 - elapsed);
+            setTimeout(() => {
+                loader.style.opacity = '0';
+                setTimeout(() => { loader.style.display = 'none'; }, 500);
+            }, remaining);
         }
     } catch (err) {
         console.error("Erreur:", err);
@@ -399,7 +489,7 @@ function choisirThemeViaDropdown(theme) {
     if (!theme) { liste.innerHTML = ''; detail.innerHTML = ''; return; }
     const vus = {};
     const uniqueResults = [];
-    const sorted = tousLesMessages.filter(m => m.categorie === theme).sort((a, b) => b.id - a.id);
+    const sorted = tousLesMessages.filter(m => m.categorie === theme).sort(trierParMoisJourDecroissant);
     for (const msg of sorted) {
         const cleanTitle = (msg.titre || "").trim().toLowerCase();
         if (!vus[cleanTitle]) { vus[cleanTitle] = true; uniqueResults.push(msg); }
@@ -413,12 +503,12 @@ function voirDetail(id, type, val) {
     document.getElementById('titres-liste').innerHTML = '';
 
     if (type === 'chrono') {
-        archivePlaylist = tousLesMessages.filter(m => (new Date(m.date).getMonth() + 1) === val).sort((a, b) => a.id - b.id).map(m => m.id);
+        archivePlaylist = tousLesMessages.filter(m => numeroMois(m.date) === Number(val)).sort((a, b) => a.id - b.id).map(m => m.id);
         archiveContext = { type, val };
     } else {
         const vus = {};
         archivePlaylist = [];
-        tousLesMessages.filter(m => m.categorie === val).sort((a, b) => b.id - a.id).forEach(m => {
+        tousLesMessages.filter(m => m.categorie === val).sort(trierParMoisJourDecroissant).forEach(m => {
             const k = (m.titre || '').trim().toLowerCase();
             if (!vus[k]) { vus[k] = true; archivePlaylist.push(m.id); }
         });
@@ -433,7 +523,8 @@ function voirDetail(id, type, val) {
 }
 
 function revenirChrono(num) {
-    const btn = document.querySelectorAll('.month-btn')[num - 1];
+    const btn = document.querySelector(`.month-btn[data-mois="${num}"]`);
+    if (!btn) return;
     btn.classList.remove('active');
     afficherTitresDuMois(num, btn);
 }
@@ -507,7 +598,7 @@ function afficherFavoris() {
     list.style.display = 'grid';
     list.innerHTML = tousLesMessages
         .filter(msg => messagesFavoris.has(Number(msg.id)))
-        .sort((a, b) => b.id - a.id)
+        .sort(trierParMoisJourDecroissant)
         .map(msg => `<button type="button" class="titre-archive-item favorite-item" onclick="ouvrirFavori(${msg.id})">${t(msg, 'titre')}</button>`)
         .join('') || `<div class="favorites-empty">${translations[currentLang].favoritesEmpty}</div>`;
     section.style.display = 'block';
@@ -530,17 +621,61 @@ function revenirAuxFavoris() {
     afficherFavoris();
 }
 
+function estAudioLisible(url) {
+    if (typeof url !== 'string') return false;
+    const valeur = url.trim();
+    return valeur !== '' && /^https:\/\//i.test(valeur);
+}
+
+function gererErreurAudio(audio) {
+    if (!audio || audio.dataset.erreurAudio === '1') return;
+    audio.dataset.erreurAudio = '1';
+    const card = audio.closest('.message-card');
+    const bloc = audio.closest('.audio-bloc');
+    const statut = document.createElement('p');
+    statut.className = 'audio-unavailable audio-erreur';
+    statut.textContent = 'Audio indisponible pour ce message.';
+    if (bloc) bloc.replaceWith(statut);
+    else audio.replaceWith(statut);
+
+    if (card && !card.querySelector('audio[src]')) {
+        const controles = card.querySelector('.lecture-controls');
+        if (controles) controles.remove();
+        if (lectureContineActive) arreterLectureContinue();
+    }
+}
+
+function jouerAudio(audio) {
+    if (!audio) return;
+    const lecture = audio.play();
+    if (lecture && typeof lecture.catch === 'function') {
+        lecture.catch((err) => {
+            if (audio.error || (err && err.name === 'NotSupportedError')) {
+                gererErreurAudio(audio);
+            }
+        });
+    }
+}
+
 function creerCard(msg, isPremiere = false) {
-    const dateObj = new Date(msg.date);
-    const dateAffichee = currentLang === 'fr' ? dateObj.toLocaleDateString('fr-FR') : dateObj.toLocaleDateString('en-US');
+    const dateAffichee = formaterDateAffichage(msg.date, currentLang);
     const texteOriginal = t(msg, 'texte');
     const titre = t(msg, 'titre');
     const categorie = t(msg, 'categorie');
     const texteFormate = texteOriginal.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
     const imgHtml = msg.image ? `<img src="${msg.image}" class="msg-img" loading="${isPremiere ? 'eager' : 'lazy'}" fetchpriority="${isPremiere ? 'high' : 'auto'}" alt="${titre}" data-original-src="${msg.image}" onerror="handleImageError(this)">` : '';
-    let audioHtml = msg.audio ? `<audio src="${msg.audio}" controls preload="none" style="width:100%;height:35px;margin:15px 0;border-radius:8px;" class="${isPremiere ? 'audio-premiere audio-invite' : ''}"></audio>` : '';
-    if (msg.audio2) audioHtml += `<audio src="${msg.audio2}" controls preload="none" style="width:100%;height:35px;margin:5px 0 15px 0;border-radius:8px;"></audio>`;
+    const audios = [];
+    if (estAudioLisible(msg.audio)) audios.push({ url: msg.audio, principal: true });
+    if (estAudioLisible(msg.audio2)) audios.push({ url: msg.audio2, principal: false });
+    let audioHtml = audios.map(item => {
+        const classes = item.principal && isPremiere ? 'audio-premiere audio-invite' : '';
+        const style = item.principal
+            ? 'width:100%;height:35px;margin:15px 0;border-radius:8px;'
+            : 'width:100%;height:35px;margin:5px 0 15px 0;border-radius:8px;';
+        return `<div class="audio-bloc"><audio src="${item.url}" controls preload="none" style="${style}" class="${classes}" onerror="gererErreurAudio(this)"></audio></div>`;
+    }).join('');
+    if (!audioHtml) audioHtml = `<p class="audio-unavailable">Version audio non disponible</p>`;
 
     const titreEnc = encodeTexte(titre);
     const texteEnc = encodeTexte(texteOriginal);
@@ -549,7 +684,7 @@ function creerCard(msg, isPremiere = false) {
     const favorite = messagesFavoris.has(Number(msg.id));
     const favoriteButton = `<button type="button" class="favorite-toggle${favorite ? ' is-favorite' : ''}" data-favorite-id="${msg.id}" data-tip="${translations[currentLang][favorite ? 'favoriteRemove' : 'favoriteAdd']}" aria-label="${translations[currentLang][favorite ? 'favoriteRemove' : 'favoriteAdd']}" aria-pressed="${favorite}" onclick="toggleFavori(${msg.id})">${favorite ? '❤️' : '🤍'}</button>`;
 
-    const boutonsLecture = msg.audio ? `
+    const boutonsLecture = audios.length ? `
         <div class="lecture-controls">
             <button class="btn-boucle" id="btn-boucle-${msg.id}" onclick="toggleBoucle('${cardId}', ${msg.id})" data-tip="${translations[currentLang].tipBoucle}">🔁</button>
             <button class="btn-continue" id="btn-continue-${msg.id}" onclick="toggleLectureContinue('${cardId}', ${msg.id})" data-tip="${translations[currentLang].tipContinue}">⏭</button>
@@ -559,7 +694,7 @@ function creerCard(msg, isPremiere = false) {
 
     // Pour l'espagnol, on génère d'abord avec le texte FR/EN, puis on traduit en arrière-plan
     if (currentLang === 'es') {
-        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateObj.toLocaleDateString('es-ES')}</span></div>`;
+        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
         // Traduction en arrière-plan
         (async () => {
             const [titreTrad, texteTrad, categorieTrad] = await Promise.all([
@@ -577,7 +712,7 @@ function creerCard(msg, isPremiere = false) {
         return html;
     }
 
-    return `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
+    return `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
 }
 
 function demarrerScrollSync(card, audio) {
@@ -682,7 +817,7 @@ function toggleBoucle(cardId, msgId) {
         if (btnContinue.classList.contains('actif')) arreterLectureContinue();
         audio.loop = true;
         btnBoucle.classList.add('actif');
-        audio.play().catch(() => {});
+        jouerAudio(audio);
         activerWakeLock();
         audio.addEventListener('pause', () => { arreterScrollSync(); libererWakeLock(); }, { once: true });
         demarrerScrollSync(card, audio);
@@ -717,7 +852,7 @@ function toggleLectureContinue(cardId, msgId) {
         archiveContext = { type: 'chrono', val: 0 };
         audio.addEventListener('ended', surFinAudio, { once: true });
         audio.currentTime = 0;
-        audio.play().catch(() => {});
+        jouerAudio(audio);
         activerWakeLock();
         demarrerScrollSync(card, audio);
     }
@@ -744,9 +879,7 @@ function surFinAudio() {
         document.getElementById('message-detail').innerHTML = creerCard(nextMsg) + btnRetour;
         // Ouvrir la section archives si elle est fermée
         document.getElementById('archiveSection').style.display = 'block';
-        scrollTransition = true;
         document.getElementById('message-detail').scrollIntoView({ behavior: 'smooth' });
-        setTimeout(() => { scrollTransition = false; }, 1000);
         const audio = document.getElementById('card-' + nextMsg.id)?.querySelector('audio');
         if (audio) {
             const btn = document.getElementById('btn-continue-' + nextMsg.id);
@@ -754,7 +887,7 @@ function surFinAudio() {
             const btnScroll = document.getElementById('btn-scroll-' + nextMsg.id);
             if (btnScroll) btnScroll.classList.add('actif');
             audio.addEventListener('ended', surFinAudio, { once: true });
-            audio.play().catch(() => {});
+            jouerAudio(audio);
             activerWakeLock();
             const nextCard = document.getElementById('card-' + nextMsg.id);
             if (nextCard) demarrerScrollSync(nextCard, audio);
@@ -789,9 +922,7 @@ function surFinAudio() {
         }
         if (audioSuivant) {
             const cardSuivante = audioSuivant.closest('.message-card');
-            scrollTransition = true;
             cardSuivante?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            setTimeout(() => { scrollTransition = false; }, 1000);
             const msgIdSuivant = cardSuivante?.id?.replace('card-', '');
             if (msgIdSuivant) {
                 const btnC = document.getElementById('btn-continue-' + msgIdSuivant);
@@ -800,7 +931,7 @@ function surFinAudio() {
                 if (btnS) btnS.classList.add('actif');
             }
             audioSuivant.addEventListener('ended', surFinAudio, { once: true });
-            audioSuivant.play().catch(() => {});
+            jouerAudio(audioSuivant);
             activerWakeLock();
             if (cardSuivante) demarrerScrollSync(cardSuivante, audioSuivant);
         } else {
@@ -835,7 +966,7 @@ function fermerPartage() {
 
 function actionPartage(type) {
     const baseUrl = "https://emmanuel-dpv.pages.dev";
-    const urlMessage = idPartageTemp ? `${baseUrl}/#${idPartageTemp}` : baseUrl;
+    const urlMessage = idPartageTemp ? `${baseUrl}/message/${idPartageTemp}` : baseUrl;
     const messageComplet = `${titrePartageTemp}\n\n${msgPartageTemp}\n\nLire la suite : ${urlMessage}`;
     if (type === 'wa') { const w = window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(messageComplet), '_blank'); if (w) w.opener = null; }
     else if (type === 'fb') { const w = window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(urlMessage), '_blank'); if (w) w.opener = null; }
@@ -993,7 +1124,7 @@ function toggleAffichageTous() {
         label.textContent = translations[currentLang].reduireBtn || 'Réduire';
         btnArchive.style.display = 'none';
         archiveSection.style.display = 'none';
-        const tous = [...tousLesMessages].sort((a, b) => b.id - a.id);
+        const tous = [...tousLesMessages].sort(trierParMoisJourDecroissant);
         container.innerHTML = tous.map((msg, i) => creerCard(msg, i === 0)).join('');
     } else {
         // Désactiver : retour à 3 messages, réafficher les boutons du bas
@@ -1027,8 +1158,13 @@ function flashLabel(labelId) {
 
 function afficherAccueil() {
     arreterLectureContinue();
+    const statut = document.getElementById('search-status');
+    const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    if (recherche && boutonEffacer) boutonEffacer.hidden = !recherche.value;
+    if (statut && recherche && !recherche.value.trim()) statut.textContent = '';
     const container = document.getElementById('flux-messages');
-    const derniers = [...tousLesMessages].sort((a, b) => b.id - a.id).slice(0, 3);
+    const derniers = [...tousLesMessages].sort(trierParMoisJourDecroissant).slice(0, 3);
     container.innerHTML = derniers.map((msg, i) => creerCard(msg, i === 0)).join('');
 }
 
@@ -1046,7 +1182,26 @@ function toggleArchives() {
 
 function genererBoutonsMois() {
     const grid = document.getElementById('monthGrid');
-    grid.innerHTML = moisNoms[currentLang].map((nom, i) => `<button class="month-btn" onclick="afficherTitresDuMois(${i + 1}, this)">${nom}</button>`).join('');
+    const moisCourant = Number(dateAujourdhuiWAT().slice(5, 7));
+    const compteurs = new Map();
+    tousLesMessages.forEach(msg => {
+        const num = numeroMois(msg.date);
+        if (num >= 1 && num <= 12) compteurs.set(num, (compteurs.get(num) || 0) + 1);
+    });
+    const moisPublies = [...compteurs.keys()]
+        .filter(num => compteurs.get(num) > 0)
+        .sort((a, b) => {
+            if (a === moisCourant) return -1;
+            if (b === moisCourant) return 1;
+            return b - a;
+        });
+    grid.innerHTML = moisPublies.map(num => {
+        const estCourant = num === moisCourant;
+        const nb = compteurs.get(num);
+        const badge = estCourant ? '<span class="month-badge">Ce mois-ci</span>' : '';
+        const compteur = `<span class="month-count">${nb} message${nb > 1 ? 's' : ''}</span>`;
+        return `<button class="month-btn${estCourant ? ' current' : ''}" data-mois="${num}" onclick="afficherTitresDuMois(${num}, this)"><span class="month-name">${moisNoms[currentLang][num - 1]}</span><span class="month-meta">${badge}${compteur}</span></button>`;
+    }).join('');
 }
 
 function afficherTitresDuMois(numMois, btn) {
@@ -1061,37 +1216,211 @@ function afficherTitresDuMois(numMois, btn) {
     document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     detail.innerHTML = '';
-    const filtered = tousLesMessages.filter(msg => (new Date(msg.date).getMonth() + 1) === numMois).sort((a, b) => a.id - b.id);
+    const filtered = tousLesMessages.filter(msg => numeroMois(msg.date) === Number(numMois)).sort((a, b) => a.id - b.id);
+    if (!filtered.length) {
+        liste.innerHTML = `<div class="empty-result">Aucun message publié pour ce mois.</div>`;
+        return;
+    }
     liste.innerHTML = filtered.map(msg => `<div class="titre-archive-item" onclick="voirDetail(${msg.id}, 'chrono', ${numMois})">${t(msg, 'titre')}</div>`).join('');
 }
 
+function normaliserRechercheAccueil(valeur) {
+    return String(valeur ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('fr')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
+function construireIndexRechercheAccueil() {
+    indexRechercheAccueil = tousLesMessages.map(msg => ({
+        msg,
+        id: normaliserRechercheAccueil(msg.id),
+        date: normaliserRechercheAccueil(msg.date),
+        texte: normaliserRechercheAccueil([
+            msg.id,
+            msg.date,
+            msg.titre,
+            msg.titre_en,
+            msg.texte,
+            msg.texte_en,
+            msg.categorie,
+            msg.categorie_en,
+            msg.theme,
+            msg.theme_en
+        ].join(' '))
+    }));
+}
+
+function rechercherMessagesAccueil(requete) {
+    const requeteNormalisee = normaliserRechercheAccueil(requete);
+    if (!requeteNormalisee) return [...tousLesMessages];
+    if (!indexRechercheAccueil.length && tousLesMessages.length) construireIndexRechercheAccueil();
+
+    const requeteBrute = requete.trim();
+    if (/^\d+$/.test(requeteBrute)) {
+        const parId = tousLesMessages.filter(msg => Number(msg.id) === Number(requeteBrute));
+        if (parId.length) return parId.sort(trierParMoisJourDecroissant);
+    }
+
+    const deuxChiffres = valeur => String(valeur).padStart(2, '0');
+    let dateIso = '';
+    let correspondanceDate = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(requeteBrute);
+    if (correspondanceDate) {
+        dateIso = `${correspondanceDate[1]}-${deuxChiffres(correspondanceDate[2])}-${deuxChiffres(correspondanceDate[3])}`;
+    } else {
+        correspondanceDate = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(requeteBrute);
+        if (correspondanceDate) {
+            dateIso = `${correspondanceDate[3]}-${deuxChiffres(correspondanceDate[2])}-${deuxChiffres(correspondanceDate[1])}`;
+        }
+    }
+    if (dateIso) {
+        return tousLesMessages
+            .filter(msg => msg.date === dateIso)
+            .sort(trierParMoisJourDecroissant);
+    }
+
+    const termes = requeteNormalisee.split(' ').filter(Boolean);
+    return indexRechercheAccueil
+        .filter(entree => termes.every(terme => entree.texte.includes(terme)))
+        .map(entree => entree.msg)
+        .sort(trierParMoisJourDecroissant);
+}
+
+function echapperHtmlAccueil(valeur) {
+    return String(valeur ?? '').replace(/[&<>"']/g, car => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[car]));
+}
+
+function extraireExtraitRechercheAccueil(texte) {
+    const propre = String(texte || '')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return propre.length > 140 ? `${propre.slice(0, 139).trimEnd()}…` : propre;
+}
+
+function creerResultatRechercheAccueil(msg) {
+    const date = formaterDateAffichage(msg.date, currentLang);
+    const titre = t(msg, 'titre');
+    const categorie = t(msg, 'categorie');
+    const extrait = extraireExtraitRechercheAccueil(t(msg, 'texte'));
+    const meta = categorie ? `${date} · ${categorie}` : date;
+    return `<article class="search-result-item" data-id="${msg.id}">
+        <button type="button" class="search-result-summary" aria-expanded="false" onclick="toggleResultatRechercheAccueil(this)">
+            <span class="search-result-title">${echapperHtmlAccueil(titre)}</span>
+            <span class="search-result-meta">${echapperHtmlAccueil(meta)}</span>
+            <span class="search-result-excerpt">${echapperHtmlAccueil(extrait)}</span>
+            <span class="search-result-toggle-label">Ouvrir ▾</span>
+        </button>
+        <div class="search-result-detail" hidden></div>
+    </article>`;
+}
+
+function toggleResultatRechercheAccueil(button) {
+    const item = button.closest('.search-result-item');
+    if (!item) return;
+    const detail = item.querySelector('.search-result-detail');
+    const label = button.querySelector('.search-result-toggle-label');
+    const ouvert = button.getAttribute('aria-expanded') === 'true';
+    if (ouvert) {
+        button.setAttribute('aria-expanded', 'false');
+        item.classList.remove('open');
+        detail.hidden = true;
+        if (label) label.textContent = 'Ouvrir ▾';
+        return;
+    }
+    if (!detail.dataset.loaded) {
+        const msg = tousLesMessages.find(m => Number(m.id) === Number(item.dataset.id));
+        if (!msg) return;
+        detail.innerHTML = creerCard(msg);
+        detail.dataset.loaded = '1';
+    }
+    detail.hidden = false;
+    item.classList.add('open');
+    button.setAttribute('aria-expanded', 'true');
+    if (label) label.textContent = 'Fermer ▴';
+}
+
+function effacerRechercheAccueil() {
+    clearTimeout(searchTimer);
+    const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    const statut = document.getElementById('search-status');
+    if (recherche) {
+        recherche.value = '';
+        recherche.focus();
+    }
+    if (boutonEffacer) boutonEffacer.hidden = true;
+    if (statut) statut.textContent = '';
+    afficherAccueil();
+}
+
 function filtrerMessages() {
+    const recherche = document.getElementById('searchInput');
+    const boutonEffacer = document.getElementById('clear-search');
+    if (boutonEffacer && recherche) boutonEffacer.hidden = !recherche.value;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-        const query = document.getElementById('searchInput').value.toLowerCase();
+        const requeteAffichee = document.getElementById('searchInput').value.trim();
         const container = document.getElementById('flux-messages');
-        if (query === "") { afficherAccueil(); return; }
-        const resultats = tousLesMessages.filter(msg => {
-            const searchIn = ((msg.titre || "") + (msg.titre_en || "") + (msg.texte || "") + (msg.texte_en || "") + (msg.categorie || "") + (msg.categorie_en || "")).toLowerCase();
-            return searchIn.includes(query);
-        });
-        container.innerHTML = resultats.sort((a, b) => b.id - a.id).map(msg => creerCard(msg)).join('');
+        const statut = document.getElementById('search-status');
+        if (!normaliserRechercheAccueil(requeteAffichee)) {
+            if (statut) statut.textContent = '';
+            afficherAccueil();
+            return;
+        }
+        const resultats = rechercherMessagesAccueil(requeteAffichee);
+        if (!resultats.length) {
+            const vide = document.createElement('div');
+            vide.className = 'empty-result';
+            vide.textContent = `Aucun message trouvé pour « ${requeteAffichee} ».`;
+            container.replaceChildren(vide);
+        } else {
+            container.innerHTML = `<div class="search-results">${resultats.map(creerResultatRechercheAccueil).join('')}</div>`;
+        }
+        if (statut) {
+            statut.textContent = `${resultats.length} résultat${resultats.length > 1 ? 's' : ''} pour « ${requeteAffichee} »`;
+        }
     }, 50);
 }
 
-let lastScrollY = window.scrollY;
-let scrollTransition = false;
+const REQUETE_FLOTTANTS_MOBILE = '(max-width: 600px), (max-height: 500px) and (orientation: landscape)';
+let minuterieFlottants = null;
+
+function estMobileFlottants() {
+    return typeof window.matchMedia === 'function' && window.matchMedia(REQUETE_FLOTTANTS_MOBILE).matches;
+}
+
+function replierFlottantsPendantDefilement() {
+    if (!estMobileFlottants()) return;
+    document.body.classList.add('flottants-replies');
+    clearTimeout(minuterieFlottants);
+    minuterieFlottants = setTimeout(() => {
+        document.body.classList.remove('flottants-replies');
+    }, 800);
+}
+
+window.addEventListener('resize', () => {
+    if (!estMobileFlottants()) {
+        clearTimeout(minuterieFlottants);
+        document.body.classList.remove('flottants-replies');
+    }
+});
+
 window.onscroll = function() {
+    replierFlottantsPendantDefilement();
     const scrollY = window.scrollY;
     const atBottom = (window.innerHeight + scrollY) >= document.body.scrollHeight - 50;
     document.getElementById("scrollTopLink").style.display = scrollY > 400 ? "flex" : "none";
     document.getElementById("tousLink").style.display = scrollY > 400 ? "flex" : "none";
     document.getElementById("scrollBottomLink").style.display = (scrollY > 400 && !atBottom) ? "flex" : "none";
-    if (lectureContineActive && !scrollTransition && scrollY > lastScrollY + 30) {
-        arreterLectureContinue();
-        afficherAccueil();
-    }
-    lastScrollY = scrollY;
 };
 
 document.addEventListener('DOMContentLoaded', () => {
