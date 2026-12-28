@@ -646,7 +646,7 @@ function creerCard(msg, isPremiere = false) {
 
     // Pour l'espagnol, on génère d'abord avec le texte FR/EN, puis on traduit en arrière-plan
     if (currentLang === 'es') {
-        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
+        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
         // Traduction en arrière-plan
         (async () => {
             const [titreTrad, texteTrad, categorieTrad] = await Promise.all([
@@ -664,7 +664,7 @@ function creerCard(msg, isPremiere = false) {
         return html;
     }
 
-    return `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
+    return `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
 }
 
 function demarrerScrollSync(card, audio) {
@@ -1168,7 +1168,31 @@ function filtrerMessages() {
 
 let lastScrollY = window.scrollY;
 let scrollTransition = false;
+const REQUETE_FLOTTANTS_MOBILE = '(max-width: 600px), (max-height: 500px) and (orientation: landscape)';
+let minuterieFlottants = null;
+
+function estMobileFlottants() {
+    return typeof window.matchMedia === 'function' && window.matchMedia(REQUETE_FLOTTANTS_MOBILE).matches;
+}
+
+function replierFlottantsPendantDefilement() {
+    if (!estMobileFlottants()) return;
+    document.body.classList.add('flottants-replies');
+    clearTimeout(minuterieFlottants);
+    minuterieFlottants = setTimeout(() => {
+        document.body.classList.remove('flottants-replies');
+    }, 800);
+}
+
+window.addEventListener('resize', () => {
+    if (!estMobileFlottants()) {
+        clearTimeout(minuterieFlottants);
+        document.body.classList.remove('flottants-replies');
+    }
+});
+
 window.onscroll = function() {
+    replierFlottantsPendantDefilement();
     const scrollY = window.scrollY;
     const atBottom = (window.innerHeight + scrollY) >= document.body.scrollHeight - 50;
     document.getElementById("scrollTopLink").style.display = scrollY > 400 ? "flex" : "none";

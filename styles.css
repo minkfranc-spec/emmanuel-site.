@@ -1,12 +1,17 @@
+:root {
+  --or-decoration: #d4af37;
+  --or-texte: #7a5f0d;
+}
+
 * { box-sizing: border-box; scroll-behavior: smooth; }
 html, body { margin: 0; padding: 0; width: 100%; background: #fdfdfd; color: #1a1a1a; font-family: 'Lora', serif; text-align: center; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 2000; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s ease-in-out; }
 #loading-bar-wrap { position: absolute; bottom: 0; left: 0; width: 100%; height: 5px; background: rgba(212,175,55,0.25); }
 #loading-bar { height: 100%; width: 0%; background: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,0.6); animation: loadProgress 4s cubic-bezier(0.4,0,0.2,1) forwards; }
-#loading-msg { position: absolute; bottom: 14px; left: 0; width: 100%; text-align: center; font-family: 'Lora', serif; font-size: 0.85em; color: #d4af37; opacity: 0.9; letter-spacing: 2px; font-style: italic; }
+#loading-msg { position: absolute; bottom: 14px; left: 0; width: 100%; text-align: center; font-family: 'Lora', serif; font-size: 0.85em; color: var(--or-texte); opacity: 0.9; letter-spacing: 2px; font-style: italic; }
 @keyframes loadProgress { 0% { width: 0%; } 50% { width: 60%; } 80% { width: 85%; } 95% { width: 95%; } 100% { width: 100%; } }
-.welcome-text { font-family: 'Montserrat', sans-serif; font-size: 1.6em; font-weight: 700; color: #d4af37; letter-spacing: 6px; text-transform: uppercase; border-top: 2px solid #d4af37; border-bottom: 2px solid #d4af37; padding: 20px 40px; animation: welcomeEntry 2s forwards; opacity: 0; }
+.welcome-text { font-family: 'Montserrat', sans-serif; font-size: 1.6em; font-weight: 700; color: var(--or-texte); letter-spacing: 6px; text-transform: uppercase; border-top: 2px solid var(--or-decoration); border-bottom: 2px solid var(--or-decoration); padding: 20px 40px; animation: welcomeEntry 2s forwards; opacity: 0; }
 
 @keyframes welcomeEntry { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes blockDance { 0% { opacity: 0; transform: scale(0.95) translateY(30px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
@@ -20,7 +25,7 @@ html, body { margin: 0; padding: 0; width: 100%; background: #fdfdfd; color: #1a
 .lang-btn.active { background: #fff; color: #e74c3c; border: 1px solid #d4af37; box-shadow: inset 0 0 12px rgba(212, 175, 55, 0.6), 0 0 10px rgba(212, 175, 55, 0.3); text-shadow: 0 0 2px rgba(212, 175, 55, 0.2); }
 .font-size-selector { margin: 10px 16px 10px 8px; display: inline-flex; background: #f1f1f1; padding: 4px; border-radius: 30px; border: 1px solid #eee; float: left; }
 .font-btn { font-family: 'Montserrat', sans-serif; font-weight: 700; padding: 8px 14px; border-radius: 25px; border: none; cursor: pointer; background: transparent; color: #95a5a6; font-size: 11px; transition: all 0.2s; }
-.font-btn:hover { background: #fff; color: #d4af37; border: 1px solid #d4af37; }
+.font-btn:hover { background: #fff; color: var(--or-texte); border: 1px solid var(--or-texte); }
 
 h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppercase; font-weight: 900; font-size: 1.8em; margin: 4px 0 12px; clear: both; }
 .intro-text { width: 85%; margin: 0 auto 10px; font-size: 1.1em; color: #95a5a6; font-style: italic; overflow-wrap: anywhere; }
@@ -32,22 +37,24 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 
 .message-card { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); width: 92%; max-width: 540px; margin: 25px auto; text-align: left; border-top: 6px solid #d4af37; animation: blockDance 0.8s ease-out forwards; overflow-wrap: anywhere; }
 .msg-img { width: 100%; border-radius: 10px; margin-bottom: 20px; display: block; }
-.msg-title { font-family: 'Montserrat', sans-serif; text-align: center; margin: 10px 0 15px; color: #1a1a1a; font-size: 1.15em; font-weight: 900; line-height: 1.3; text-transform: uppercase; overflow-wrap: anywhere; hyphens: auto; }
-.msg-content { text-align: justify; text-align-last: left; line-height: 1.6; font-size: 1.05em; white-space: pre-line; color: #1a1a1a; font-weight: 400; overflow-wrap: anywhere; hyphens: auto; }
+.msg-title { font-family: 'Montserrat', sans-serif; text-align: center; margin: 10px 0 15px; color: #1a1a1a; font-size: 1.15em; font-weight: 900; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; }
+.cat-badge { font-size: 0.75em; color: var(--or-texte); font-weight: 900; text-transform: uppercase; }
+.msg-content { text-align: justify; text-align-last: left; line-height: 1.65; font-size: 1.05em; max-width: 65ch; margin-left: auto; margin-right: auto; white-space: pre-line; color: #1a1a1a; font-weight: 400; overflow-wrap: anywhere; hyphens: auto; }
 .scroll-actif .msg-content { max-height: 320px; overflow-y: auto; scroll-behavior: auto; padding-right: 6px; }
 .msg-content strong { font-family: 'Montserrat', sans-serif; font-weight: 900; color: #000000; }
+.message-card audio { accent-color: var(--or-texte); }
 
-.copy-btn { font-family: 'Montserrat', sans-serif; background: transparent; border: 2px solid #d4af37; color: #d4af37; padding: 14px; border-radius: 10px; width: 100%; cursor: pointer; font-weight: 700; text-transform: uppercase; margin: 20px 0; transition: 0.3s; animation: pulseGold 2s infinite; }
+.copy-btn { font-family: 'Montserrat', sans-serif; background: transparent; border: 2px solid var(--or-texte); color: var(--or-texte); font-size: 0.9rem; letter-spacing: 0.4px; padding: 14px; border-radius: 10px; width: 100%; cursor: pointer; font-weight: 700; text-transform: uppercase; margin: 20px 0; transition: 0.3s; animation: pulseGold 2s infinite; }
 .message-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 12px; }
 .message-actions .lecture-controls { margin: 0; }
-.favorite-toggle { flex: 0 0 34px; width: 34px; height: 34px; margin-left: auto; padding: 0; border: 1.5px solid #d4af37; border-radius: 50%; background: transparent; color: #8a6d13; font-size: 15px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.favorite-toggle { flex: 0 0 34px; width: 34px; height: 34px; margin-left: auto; padding: 0; border: 1.5px solid var(--or-texte); border-radius: 50%; background: transparent; color: var(--or-texte); font-size: 15px; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .favorite-toggle.is-favorite { background: #fff6f5; border-color: #e74c3c; color: #c0392b; }
 .favorites-section { display: none; width: 92%; max-width: 540px; margin: 22px auto; scroll-margin-top: 20px; }
 .favorites-section h2 { font-family: 'Montserrat', sans-serif; font-size: 1.1em; text-transform: uppercase; }
 .favorites-list { display: grid; gap: 8px; }
 .favorite-item { width: 100%; }
 .favorites-empty { padding: 18px; border: 1px dashed #d4af37; border-radius: 10px; color: #777; font-family: 'Montserrat', sans-serif; font-size: 0.9em; }
-.published-date { display: block; text-align: right; color: #d4af37; font-size: 0.85em; font-weight: 700; font-style: italic; margin-top: 10px; }
+.published-date { display: block; text-align: right; color: var(--or-texte); font-size: 0.9em; font-weight: 700; font-style: italic; margin-top: 10px; }
 
 #notif-panel { display: none; position: fixed; top: 75px; right: 20px; width: 280px; max-height: 70vh; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 2100; padding: 15px; text-align: left; animation: slideInNotif 0.3s ease-out; border-top: 4px solid #d4af37; flex-direction: column; }
 #notif-list { overflow-y: auto; flex-grow: 1; margin-bottom: 10px; padding-right: 5px; }
@@ -58,11 +65,11 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 
 .archive-section { display: none; width: 92%; max-width: 500px; margin: 20px auto; padding-bottom: 40px; }
 .archive-nav-btns { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; }
-.nav-btn { font-family: 'Montserrat', sans-serif; background: white; border: 2px solid #d4af37; color: #d4af37; padding: 10px 15px; border-radius: 30px; cursor: pointer; font-weight: 900; font-size: 11px; text-transform: uppercase; transition: 0.3s; }
-.nav-btn.active { background: #d4af37; color: white; }
+.nav-btn { font-family: 'Montserrat', sans-serif; background: white; border: 2px solid var(--or-texte); color: var(--or-texte); padding: 10px 15px; border-radius: 30px; cursor: pointer; font-weight: 900; font-size: 11px; text-transform: uppercase; transition: 0.3s; }
+.nav-btn.active { background: var(--or-decoration); color: #1a1a1a; }
 .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-.month-btn { font-family: 'Montserrat', sans-serif; background: white; border: 1px solid #d4af37; color: #d4af37; padding: 12px 5px; border-radius: 8px; cursor: pointer; font-size: 10px; font-weight: 700; }
-.month-btn.active { background: #d4af37; color: white; }
+.month-btn { font-family: 'Montserrat', sans-serif; background: white; border: 1px solid var(--or-texte); color: var(--or-texte); padding: 12px 5px; border-radius: 8px; cursor: pointer; font-size: 10px; font-weight: 700; }
+.month-btn.active { background: var(--or-decoration); color: #1a1a1a; }
 .theme-select-container { margin-bottom: 20px; padding: 0 10px; }
 .theme-dropdown { width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #d4af37; background: white; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 14px; color: #1a1a1a; outline: none; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23d4af37%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 15px center; }
 .titre-archive-item { background: #fff; border: 1px solid #eee; padding: 15px; margin: 8px 0; border-radius: 10px; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 0.85em; font-weight: 700; text-align: left; animation: blockDance 0.5s ease-out; }
@@ -111,7 +118,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 #contact-panel { display: none; position: fixed; top: 130px; right: 20px; width: 280px; background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.15); z-index: 2100; padding: 22px 20px 16px; border-top: 4px solid #d4af37; animation: slideUpContact 0.25s ease-out; }
 #contact-panel.open { display: block; }
 @keyframes slideUpContact { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
-.contact-panel-title { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 13px; color: #d4af37; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.contact-panel-title { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 13px; color: var(--or-texte); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
 .contact-panel-subtitle { font-family: 'Lora', serif; font-style: italic; font-size: 12px; color: #888; margin-bottom: 16px; }
 .contact-items { display: flex; flex-direction: column; gap: 10px; }
 .contact-item { display: flex; align-items: center; gap: 10px; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; color: #1a1a1a; text-decoration: none; padding: 9px 12px; border-radius: 10px; background: #f9f6ef; transition: background 0.2s; }
@@ -122,7 +129,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 
 .flag-counter-box { background: white; padding: 35px 20px; border-radius: 20px; margin: 40px auto; width: 92%; max-width: 500px; border: 1px solid #f0f0f0; box-shadow: 0 10px 40px rgba(0,0,0,0.03); }
 .stat-title { font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 1.1em; color: #1a1a1a; }
-.stat-subtitle { font-family: 'Montserrat', sans-serif; font-size: 0.8em; font-weight: 700; color: #d4af37; letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
+.stat-subtitle { font-family: 'Montserrat', sans-serif; font-size: 0.8em; font-weight: 700; color: var(--or-texte); letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
 .update-notice { font-family: 'Montserrat', sans-serif; font-size: 0.7em; font-weight: 700; color: #95a5a6; margin-top: 15px; text-transform: uppercase; letter-spacing: 1px; line-height: 1.5; }
 
 .modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index: 2500; }
@@ -142,9 +149,9 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .lecture-controls { display: flex; justify-content: flex-start; gap: 10px; margin: 8px 0 12px; }
-.btn-boucle, .btn-continue, .btn-scroll { background: transparent; border: 1.5px solid #d4af37; color: #d4af37; border-radius: 50%; width: 34px; height: 34px; font-size: 14px; cursor: pointer; transition: all 0.3s; opacity: 0.6; display: flex; align-items: center; justify-content: center; }
-.btn-boucle:hover, .btn-continue:hover, .btn-scroll:hover { opacity: 1; }
-.btn-boucle.actif, .btn-continue.actif, .btn-scroll.actif { background: #d4af37; color: white; opacity: 1; box-shadow: 0 0 10px rgba(212,175,55,0.5); }
+.btn-boucle, .btn-continue, .btn-scroll { background: transparent; border: 1.5px solid var(--or-texte); color: var(--or-texte); border-radius: 50%; width: 40px; height: 40px; font-size: 14px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+.btn-boucle:hover, .btn-continue:hover, .btn-scroll:hover { opacity: 1; background: rgba(212,175,55,0.12); }
+.btn-boucle.actif, .btn-continue.actif, .btn-scroll.actif { background: var(--or-decoration); color: #1a1a1a; opacity: 1; box-shadow: 0 0 10px rgba(212,175,55,0.5); }
 [data-tip] { position: relative; }
 [data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #d4af37; font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 700; white-space: nowrap; padding: 5px 10px; border-radius: 20px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 10; }
 [data-tip]:hover::after, [data-tip]:focus::after { opacity: 1; }
@@ -158,7 +165,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .card-monte { animation: montePlace 0.5s ease-out forwards; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
-.audio-chargement { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; color: #d4af37; text-align: center; padding: 6px 0; letter-spacing: 1px; opacity: 0.8; animation: pulseGold 1.2s infinite; }
+.audio-chargement { font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700; color: var(--or-texte); text-align: center; padding: 6px 0; letter-spacing: 1px; opacity: 0.8; animation: pulseGold 1.2s infinite; }
 .barre-chargement { width: 100%; height: 3px; background: rgba(212,175,55,0.15); border-radius: 10px; margin: 6px 0; overflow: hidden; }
 .barre-remplissage { height: 100%; width: 0%; background: linear-gradient(90deg, #d4af37, #f5e07a, #d4af37); background-size: 200% 100%; border-radius: 10px; transition: width 0.3s ease; animation: shimmerGold 1.5s infinite; }
 @keyframes shimmerGold { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -171,6 +178,9 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 /* Point 1 — intro-text: centré avec marges symétriques pour éviter les icônes */
 @media (max-width: 600px) {
     .intro-text { padding-left: 60px; padding-right: 60px; box-sizing: border-box; text-align: center; }
+    .msg-content { text-align: left; text-align-last: left; }
+    .copy-btn { animation-duration: 4s; animation-iteration-count: 2; }
+    .message-card audio { height: 44px !important; }
 }
 
 /* Point 2 — supprimer la sélection bleue sur tous les boutons flottants (tous appareils) */
@@ -253,8 +263,8 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
     padding-right: 50px;
   }
   .message-card { padding: 18px 14px; }
-  .msg-title { font-size: 0.95em; }
-  .msg-content { font-size: 0.92em; }
+  .msg-title { font-size: 1em; }
+  .msg-content { font-size: 1em; }
   .search-container { width: 92%; }
   .month-grid { grid-template-columns: repeat(2, 1fr); }
   .share-options { justify-content: center; }
@@ -279,7 +289,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
   .intro-text { font-size: 0.95em; }
   .message-card { padding: 22px 16px; }
   .msg-title { font-size: 1em; }
-  .msg-content { font-size: 0.97em; }
+  .msg-content { font-size: 1em; }
   .month-grid { grid-template-columns: repeat(2, 1fr); }
   .share-options { justify-content: center; }
   .scroll-btn { width: 48px; height: 48px; font-size: 21px; }
@@ -332,7 +342,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
   .search-container { max-width: 560px; }
   .message-card { max-width: 680px; padding: 36px 32px; }
   .msg-title { font-size: 1.25em; }
-  .msg-content { font-size: 1.1em; line-height: 1.75; }
+  .msg-content { font-size: 1.1em; line-height: 1.75; text-align: justify; text-align-last: left; }
   .flag-counter-box { max-width: 680px; }
   .archive-section { max-width: 680px; }
   .favorites-section { max-width: 680px; }
@@ -355,13 +365,60 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 }
 
 /* ================================================================
+   Lot D — Mobile : boutons flottants repliés pendant le défilement
+   ================================================================ */
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+  body {
+    padding-bottom: calc(224px + env(safe-area-inset-bottom));
+  }
+
+  .scroll-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  #notif-bubble,
+  .floating-container {
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .contact-btn,
+  .favorites-float-btn {
+    transition: top 0.3s ease, background 0.2s, transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  body.flottants-replies #notif-bubble,
+  body.flottants-replies .contact-btn,
+  body.flottants-replies .favorites-float-btn,
+  body.flottants-replies .floating-container {
+    opacity: 0;
+    transform: translateX(calc(100% + 24px));
+    pointer-events: none;
+  }
+
+  body.flottants-replies #notif-bubble {
+    animation: none;
+  }
+
+  body.flottants-replies .notif-bubble-label,
+  body.flottants-replies .contact-btn-label,
+  body.flottants-replies .favorites-float-label,
+  body.flottants-replies .btn-label {
+    opacity: 0 !important;
+    transform: translateX(6px) !important;
+  }
+}
+
+/* ================================================================
    Orientation paysage sur mobile (hauteur réduite)
    ================================================================ */
 @media (max-height: 500px) and (orientation: landscape) {
+  body { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
   .floating-container.scroll-link    { bottom: 120px; }
   .floating-container.tous-link      { bottom: 65px; }
   .floating-container.scroll-down-link { bottom: 10px; }
-  .scroll-btn { width: 40px; height: 40px; font-size: 18px; }
+  .scroll-btn { width: 44px; height: 44px; font-size: 20px; }
   .message-card { padding: 16px 14px; }
 }
 
@@ -375,5 +432,12 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  body.flottants-replies #notif-bubble,
+  body.flottants-replies .contact-btn,
+  body.flottants-replies .favorites-float-btn,
+  body.flottants-replies .floating-container {
+    transform: none;
   }
 }
