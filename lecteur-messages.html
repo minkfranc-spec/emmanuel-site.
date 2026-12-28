@@ -892,6 +892,54 @@
         return date.toLocaleDateString('sv-SE', { timeZone: 'Africa/Lagos' });
       }
 
+      // ── Boucle annuelle MM-JJ (même règle que Cloudflare et script.js) ──
+      function cleMoisJour(date) {
+        return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+          ? date.slice(5, 10)
+          : '';
+      }
+
+      function estAnneeBissextile(annee) {
+        return (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
+      }
+
+      function trierParMoisJourDecroissant(a, b) {
+        const cleA = cleMoisJour(a && a.date);
+        const cleB = cleMoisJour(b && b.date);
+        if (cleA !== cleB) return cleB.localeCompare(cleA);
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      }
+
+      function selectMessagesPublies(messages, aujourdhui = dateAujourdhuiWAT()) {
+        const cleAujourdhui = cleMoisJour(aujourdhui);
+        if (!cleAujourdhui) return [];
+
+        const annee = Number(aujourdhui.slice(0, 4));
+        const bissextile = estAnneeBissextile(annee);
+        const vus = new Set();
+
+        return (Array.isArray(messages) ? messages : [])
+          .filter((msg) => {
+            if (!msg || typeof msg.date !== 'string') return false;
+            const cle = cleMoisJour(msg.date);
+            if (!cle || cle > cleAujourdhui) return false;
+            if (cle === '02-29' && !bissextile) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+          })
+          .filter((msg) => {
+            const cle = cleMoisJour(msg.date);
+            if (vus.has(cle)) return false;
+            vus.add(cle);
+            return true;
+          })
+          .sort(trierParMoisJourDecroissant);
+      }
+
       // ── Message du jour ────────────────────────────────────────────────────
       // todayMessage : le message désigné pour aujourd'hui (null si non chargé)
       let todayMessage = null;
@@ -903,17 +951,15 @@
       async function checkTodayMessage() {
         const btn = document.getElementById('today-btn');
         const todayStr = dateAujourdhuiWAT();
+        const todayKey = cleMoisJour(todayStr);
 
-        // 1. Recherche d'abord dans messages (chargés depuis data2.json)
-        const allAvailable = Array.isArray(messages) && messages.length ? messages : [];
-        let candidate = allAvailable.find((m) => m && m.date === todayStr);
+        // 1. Recherche d'abord dans messages (déjà filtrés en clé MM-JJ)
+        const allAvailable = selectMessagesPublies(messages, todayStr);
+        let candidate = allAvailable.find((m) => cleMoisJour(m.date) === todayKey);
 
-        // Si aucun message n'a la date exacte du jour, prendre le plus récent <= aujourd'hui
+        // Si aucun message n'a le jour+mois exact du jour, prendre le plus récent <= aujourd'hui
         if (!candidate && allAvailable.length) {
-          const eligible = allAvailable
-            .filter((m) => m && typeof m.date === 'string' && m.date <= todayStr)
-            .sort((a, b) => b.date.localeCompare(a.date));
-          if (eligible.length) candidate = eligible[0];
+          candidate = allAvailable[0];
         }
 
         // 2. Vérification réseau avec data.json (anti-cache ?v=...)
@@ -946,17 +992,13 @@
           }
 
           const list = Array.isArray(data?.messages) ? data.messages : [];
-          if (list.length) {
-            const sorted = list
-              .filter((m) => m && typeof m.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.date))
-              .sort((a, b) => b.date.localeCompare(a.date));
-            if (sorted.length) {
-              const todayFromData = sorted.find((m) => m.date === todayStr);
-              if (todayFromData) {
-                candidate = todayFromData;
-              } else if (!candidate) {
-                candidate = sorted[0];
-              }
+          const eligible = selectMessagesPublies(list, todayStr);
+          if (eligible.length) {
+            const todayFromData = eligible.find((m) => cleMoisJour(m.date) === todayKey);
+            if (todayFromData) {
+              candidate = todayFromData;
+            } else if (!candidate) {
+              candidate = eligible[0];
             }
           }
         } catch {
@@ -966,7 +1008,7 @@
         if (!candidate) return;
 
         todayMessage = candidate;
-        const isToday = todayMessage.date === todayStr;
+        const isToday = cleMoisJour(todayMessage.date) === todayKey;
 
         btn.textContent = '●';
         btn.className = isToday ? 'today-yes' : 'today-no';
@@ -2418,17 +2460,18 @@
         if (!data || !Array.isArray(data.messages)) {
           throw new Error('la structure attendue est { "messages": [...] }');
         }
-        sourceMessages = data.messages;
+        const published = selectMessagesPublies(data.messages, dateAujourdhuiWAT());
+        sourceMessages = published;
         auditItems = auditMessageFormat(sourceMessages);
         auditMode = false;
         elements.auditButton.setAttribute('aria-pressed', 'false');
         elements.auditCount.textContent = auditItems.length
           ? `${auditItems.length} anomalie${auditItems.length > 1 ? 's' : ''}`
           : 'Format conforme';
-        messages = data.messages
+        messages = published
           .filter((message) => message && typeof message === 'object')
           .slice()
-          .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+          .sort(trierParMoisJourDecroissant);
         searchIndex = messages.map((message) => {
           const text = searchableText(message);
           const words = new Set(text.split(' ').filter(Boolean));
@@ -2455,7 +2498,7 @@
         loadFavorites();
         loadReviewIds();
         document.getElementById('clear-search').hidden = !elements.search.value;
-        elements.status.textContent = `Source : data2.json · ${messages.length} messages`;
+        elements.status.textContent = `Source : data.json · ${messages.length} messages`;
         renderMessages(findMessages(elements.search.value));
         // Vérifie le message du jour à chaque chargement réussi
         checkTodayMessage();
@@ -2506,13 +2549,24 @@
           return;
         }
         try {
-          const response = await fetch(DATA_URL, {
-            cache: 'no-store',
-            mode: 'cors',
-            credentials: 'omit'
-          });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const data = await response.json();
+          let data;
+          try {
+            const response = await fetch(DATA_JSON_URL + '?v=' + Date.now(), {
+              cache: 'no-store',
+              mode: 'cors',
+              credentials: 'omit'
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            data = await response.json();
+          } catch {
+            const response = await fetch(DATA_URL + '?v=' + Date.now(), {
+              cache: 'no-store',
+              mode: 'cors',
+              credentials: 'omit'
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            data = await response.json();
+          }
           setCachedData2(data);
           displayMessages(data);
         } catch (error) {

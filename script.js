@@ -80,6 +80,67 @@ function dateAujourdhuiWAT(date = new Date()) {
     return date.toLocaleDateString('sv-SE', { timeZone: 'Africa/Lagos' });
 }
 
+function cleMoisJour(date) {
+    return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? date.slice(5, 10)
+        : '';
+}
+
+function estAnneeBissextile(annee) {
+    return (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
+}
+
+function numeroMois(date) {
+    const cle = cleMoisJour(date);
+    return cle ? Number(cle.slice(0, 2)) : 0;
+}
+
+function trierParMoisJourDecroissant(a, b) {
+    const cleA = cleMoisJour(a && a.date);
+    const cleB = cleMoisJour(b && b.date);
+    if (cleA !== cleB) return cleB.localeCompare(cleA);
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+}
+
+function selectMessagesPublies(messages, aujourdhui = dateAujourdhuiWAT()) {
+    const cleAujourdhui = cleMoisJour(aujourdhui);
+    if (!cleAujourdhui) return [];
+
+    const annee = Number(aujourdhui.slice(0, 4));
+    const bissextile = estAnneeBissextile(annee);
+    const vus = new Set();
+
+    return (Array.isArray(messages) ? messages : [])
+        .filter(msg => {
+            if (!msg || typeof msg.date !== 'string') return false;
+            const cle = cleMoisJour(msg.date);
+            if (!cle || cle > cleAujourdhui) return false;
+            if (cle === '02-29' && !bissextile) return false;
+            return true;
+        })
+        .sort((a, b) => {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        })
+        .filter(msg => {
+            const cle = cleMoisJour(msg.date);
+            if (vus.has(cle)) return false;
+            vus.add(cle);
+            return true;
+        })
+        .sort(trierParMoisJourDecroissant);
+}
+
+function formaterDateAffichage(date, lang) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+    if (!match) return String(date || '');
+    const [, annee, mois, jour] = match;
+    if (lang === 'en') return `${Number(mois)}/${Number(jour)}/${annee}`;
+    if (lang === 'es') return `${Number(jour)}/${Number(mois)}/${annee}`;
+    return `${jour}/${mois}/${annee}`;
+}
+
 const moisNoms = {
     fr: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
     en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -318,7 +379,7 @@ async function chargerMessages() {
 
         const listeBrute = data.messages || [];
         const aujourdhui = dateAujourdhuiWAT();
-        tousLesMessages = listeBrute.filter(msg => msg.date <= aujourdhui);
+        tousLesMessages = selectMessagesPublies(listeBrute, aujourdhui);
 
         const syslang = (navigator.language || navigator.userLanguage || 'fr').toLowerCase();
         const lang = syslang.startsWith('en') ? 'en' : syslang.startsWith('es') ? 'es' : 'fr';
@@ -426,7 +487,7 @@ function choisirThemeViaDropdown(theme) {
     if (!theme) { liste.innerHTML = ''; detail.innerHTML = ''; return; }
     const vus = {};
     const uniqueResults = [];
-    const sorted = tousLesMessages.filter(m => m.categorie === theme).sort((a, b) => b.id - a.id);
+    const sorted = tousLesMessages.filter(m => m.categorie === theme).sort(trierParMoisJourDecroissant);
     for (const msg of sorted) {
         const cleanTitle = (msg.titre || "").trim().toLowerCase();
         if (!vus[cleanTitle]) { vus[cleanTitle] = true; uniqueResults.push(msg); }
@@ -440,12 +501,12 @@ function voirDetail(id, type, val) {
     document.getElementById('titres-liste').innerHTML = '';
 
     if (type === 'chrono') {
-        archivePlaylist = tousLesMessages.filter(m => (new Date(m.date).getMonth() + 1) === val).sort((a, b) => a.id - b.id).map(m => m.id);
+        archivePlaylist = tousLesMessages.filter(m => numeroMois(m.date) === Number(val)).sort((a, b) => a.id - b.id).map(m => m.id);
         archiveContext = { type, val };
     } else {
         const vus = {};
         archivePlaylist = [];
-        tousLesMessages.filter(m => m.categorie === val).sort((a, b) => b.id - a.id).forEach(m => {
+        tousLesMessages.filter(m => m.categorie === val).sort(trierParMoisJourDecroissant).forEach(m => {
             const k = (m.titre || '').trim().toLowerCase();
             if (!vus[k]) { vus[k] = true; archivePlaylist.push(m.id); }
         });
@@ -534,7 +595,7 @@ function afficherFavoris() {
     list.style.display = 'grid';
     list.innerHTML = tousLesMessages
         .filter(msg => messagesFavoris.has(Number(msg.id)))
-        .sort((a, b) => b.id - a.id)
+        .sort(trierParMoisJourDecroissant)
         .map(msg => `<button type="button" class="titre-archive-item favorite-item" onclick="ouvrirFavori(${msg.id})">${t(msg, 'titre')}</button>`)
         .join('') || `<div class="favorites-empty">${translations[currentLang].favoritesEmpty}</div>`;
     section.style.display = 'block';
@@ -558,8 +619,7 @@ function revenirAuxFavoris() {
 }
 
 function creerCard(msg, isPremiere = false) {
-    const dateObj = new Date(msg.date);
-    const dateAffichee = currentLang === 'fr' ? dateObj.toLocaleDateString('fr-FR') : dateObj.toLocaleDateString('en-US');
+    const dateAffichee = formaterDateAffichage(msg.date, currentLang);
     const texteOriginal = t(msg, 'texte');
     const titre = t(msg, 'titre');
     const categorie = t(msg, 'categorie');
@@ -586,7 +646,7 @@ function creerCard(msg, isPremiere = false) {
 
     // Pour l'espagnol, on génère d'abord avec le texte FR/EN, puis on traduit en arrière-plan
     if (currentLang === 'es') {
-        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateObj.toLocaleDateString('es-ES')}</span></div>`;
+        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span style="font-size:0.7em;color:#d4af37;font-weight:900;text-transform:uppercase;" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
         // Traduction en arrière-plan
         (async () => {
             const [titreTrad, texteTrad, categorieTrad] = await Promise.all([
@@ -1020,7 +1080,7 @@ function toggleAffichageTous() {
         label.textContent = translations[currentLang].reduireBtn || 'Réduire';
         btnArchive.style.display = 'none';
         archiveSection.style.display = 'none';
-        const tous = [...tousLesMessages].sort((a, b) => b.id - a.id);
+        const tous = [...tousLesMessages].sort(trierParMoisJourDecroissant);
         container.innerHTML = tous.map((msg, i) => creerCard(msg, i === 0)).join('');
     } else {
         // Désactiver : retour à 3 messages, réafficher les boutons du bas
@@ -1055,7 +1115,7 @@ function flashLabel(labelId) {
 function afficherAccueil() {
     arreterLectureContinue();
     const container = document.getElementById('flux-messages');
-    const derniers = [...tousLesMessages].sort((a, b) => b.id - a.id).slice(0, 3);
+    const derniers = [...tousLesMessages].sort(trierParMoisJourDecroissant).slice(0, 3);
     container.innerHTML = derniers.map((msg, i) => creerCard(msg, i === 0)).join('');
 }
 
@@ -1088,7 +1148,7 @@ function afficherTitresDuMois(numMois, btn) {
     document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     detail.innerHTML = '';
-    const filtered = tousLesMessages.filter(msg => (new Date(msg.date).getMonth() + 1) === numMois).sort((a, b) => a.id - b.id);
+    const filtered = tousLesMessages.filter(msg => numeroMois(msg.date) === Number(numMois)).sort((a, b) => a.id - b.id);
     liste.innerHTML = filtered.map(msg => `<div class="titre-archive-item" onclick="voirDetail(${msg.id}, 'chrono', ${numMois})">${t(msg, 'titre')}</div>`).join('');
 }
 
@@ -1102,7 +1162,7 @@ function filtrerMessages() {
             const searchIn = ((msg.titre || "") + (msg.titre_en || "") + (msg.texte || "") + (msg.texte_en || "") + (msg.categorie || "") + (msg.categorie_en || "")).toLowerCase();
             return searchIn.includes(query);
         });
-        container.innerHTML = resultats.sort((a, b) => b.id - a.id).map(msg => creerCard(msg)).join('');
+        container.innerHTML = resultats.sort(trierParMoisJourDecroissant).map(msg => creerCard(msg)).join('');
     }, 50);
 }
 

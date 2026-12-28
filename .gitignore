@@ -10,3 +10,6 @@ node_modules/
 cles_github.txt
 .kiro/
 .vscode/
+
+# Sauvegarde personnelle locale
+data3.json
