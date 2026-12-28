@@ -26,7 +26,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 calc(148px + env(safe-area-inset-bottom));
+      padding: 0 0 calc(190px + env(safe-area-inset-bottom));
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
@@ -421,11 +421,16 @@
       color: var(--text);
       font-size: .85rem;
       font-weight: 700;
+      line-height: 1.25;
     }
 
     .message-play:disabled {
       opacity: .65;
       cursor: default;
+    }
+
+    .message-play.is-active:disabled {
+      opacity: 1;
     }
 
     .audio-unavailable {
@@ -448,7 +453,7 @@
       position: fixed;
       inset: auto 0 0;
       z-index: 10;
-      padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+      padding: 5px 8px calc(6px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
       background: rgba(25,31,43,.98);
       box-shadow: 0 -6px 20px rgba(0,0,0,.25);
@@ -464,12 +469,48 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 4px;
       font-size: .72rem;
     }
 
+    .player-heading-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+
     .player-heading strong { font-size: .72rem; color: var(--muted); font-weight: 600; }
+
+    .player-mode {
+      padding: 1px 7px;
+      border: 1px solid rgba(225,189,81,.6);
+      border-radius: 999px;
+      color: var(--gold);
+      font-size: .66rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .player-mode[hidden] { display: none; }
+
+    .resume-button {
+      display: block;
+      width: 100%;
+      min-height: 40px;
+      margin: 0 0 5px;
+      padding: 6px 10px;
+      border: 1px solid rgba(225,189,81,.65);
+      border-radius: 10px;
+      background: rgba(225,189,81,.12);
+      color: var(--gold);
+      font-size: .78rem;
+      font-weight: 800;
+    }
+
+    .resume-button[hidden] { display: none; }
 
     #player-status {
       flex: 1 1 0;
@@ -493,21 +534,34 @@
       outline-offset: 3px;
     }
 
-    .player-controls {
+    .player-controls-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 5px;
+      gap: 4px;
     }
 
+    .player-controls {
+      display: grid;
+      gap: 4px;
+    }
+
+    .player-transport { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .player-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
     .player-controls button {
-      min-height: 40px;
-      padding: 7px 5px;
+      min-height: 44px;
+      padding: 5px 3px;
       border: 1px solid var(--line);
       border-radius: 10px;
       background: var(--panel-raised);
       color: var(--text);
-      font-size: .8rem;
+      font-size: .76rem;
       font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .player-controls button:disabled {
+      opacity: .45;
+      cursor: default;
     }
 
     .player-controls button.is-active,
@@ -517,21 +571,13 @@
       color: #171717;
     }
 
-    /* Lecteur — état au repos : masque Pause/Arrêter + progression */
-    .player-controls #toggle-play,
-    .player-controls #stop-play {
-      display: none;
-    }
+    /* Lecteur — état au repos : masque audio natif et progression */
     #audio-player,
     .playback-progress {
       display: none;
     }
 
-    /* Lecteur — état en lecture : tout visible */
-    .player.is-playing .player-controls #toggle-play,
-    .player.is-playing .player-controls #stop-play {
-      display: block;
-    }
+    /* Lecteur — état en lecture : progression visible (audio natif sur grand écran) */
     .player.is-playing #audio-player {
       display: block;
       width: 100%;
@@ -626,6 +672,16 @@
       border: 0;
     }
 
+    /* ── Mobile / petit écran : lecture confortable et barre allégée ── */
+    @media (max-width: 599px) {
+      body { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+      .message-text p { text-align: left; hyphens: none; }
+      .message-play { min-height: 44px; }
+      #audio-player { display: none !important; }
+      .back-to-top { bottom: calc(222px + env(safe-area-inset-bottom)); }
+      .go-to-bottom { bottom: calc(176px + env(safe-area-inset-bottom)); }
+    }
+
     /* ── Responsive — 320px (très petit mobile) ── */
     @media (max-width: 359px) {
       .app-header { gap: 4px; }
@@ -634,8 +690,8 @@
       .message { padding: 9px 10px; }
       .message h2 { font-size: .95rem; }
       .message-text p { font-size: .88rem; }
-      .player-controls { gap: 4px; }
-      .player-controls button { min-height: 38px; font-size: .72rem; }
+      .player-controls { gap: 3px; }
+      .player-controls button { min-height: 44px; font-size: .68rem; padding: 4px 2px; }
       .search-label { display: none; }
     }
 
@@ -659,20 +715,19 @@
       main { padding: 12px 18px 28px; }
       .message { padding: 14px 16px; }
       .player { padding-left: 16px; padding-right: 16px; }
-      .player-controls { grid-template-columns: repeat(4, minmax(0,1fr)); }
       .message-image { max-height: 340px; }
     }
 
     /* ── Responsive — 760px+ (desktop / tablette paysage) ── */
     @media (min-width: 760px) {
-      body { padding-bottom: 140px; }
+      body { padding-bottom: 190px; }
       main { padding: 20px 24px 40px; }
       .message { padding: 18px 20px; }
       .message h2 { font-size: 1.12rem; }
       .message-text p { font-size: .97rem; line-height: 1.8; }
       .player { padding-left: 24px; padding-right: 24px; }
-      .player-controls { grid-template-columns: repeat(4, minmax(0,1fr)); }
-      .player-controls button { min-height: 42px; font-size: .82rem; }
+      .player-controls-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); gap: 5px; align-items: stretch; }
+      .player-controls button { min-height: 42px; font-size: .8rem; }
       .message-image { max-height: 380px; border-radius: 12px; }
       .search-box { top: 48px; }
       .message, .message h2 { scroll-margin-top: 120px; }
@@ -789,14 +844,25 @@
   <section class="player" aria-label="Lecteur audio">
     <div class="player-inner">
       <div class="player-heading">
-        <strong>Lecteur</strong>
+        <div class="player-heading-left">
+          <strong>Lecteur</strong>
+          <span id="player-mode" class="player-mode" aria-live="polite" hidden></span>
+        </div>
         <button id="player-status" type="button" aria-live="polite" disabled>Prêt</button>
       </div>
-      <div class="player-controls">
-        <button id="play-all" type="button" aria-pressed="false" title="Lit tous les messages du plus récent vers le plus ancien (ID 1)">▶▶ Tout lire</button>
-        <button id="play-search" type="button" aria-pressed="false" title="Lit uniquement les messages qui correspondent à ta recherche">🔍 Lire recherche</button>
-        <button id="toggle-play" type="button" title="Pause ou reprendre la lecture en cours">⏸ Pause</button>
-        <button id="stop-play" type="button" title="Arrête la lecture et vide la file">⏹ Arrêter</button>
+      <button id="resume-play" class="resume-button" type="button" hidden>▶ Reprendre</button>
+      <div class="player-controls-grid">
+        <div class="player-controls player-transport" aria-label="Navigation de lecture">
+          <button id="prev-track" type="button" title="Message précédent dans la file" disabled>◀ Précédent</button>
+          <button id="toggle-play" type="button" title="Pause ou reprendre la lecture en cours" disabled>▶ Lire</button>
+          <button id="next-track" type="button" title="Message suivant dans la file" disabled>Suivant ▶</button>
+          <button id="stop-play" type="button" title="Arrête la lecture et vide la file" disabled>⏹ Arrêter</button>
+        </div>
+        <div class="player-controls player-options">
+          <button id="play-all" type="button" aria-pressed="false" title="Lit tous les messages du plus récent vers le plus ancien (ID 1)">▶▶ Tout lire</button>
+          <button id="play-search" type="button" aria-pressed="false" title="Lit uniquement les messages qui correspondent à ta recherche">🔍 Recherche</button>
+          <button id="speed-toggle" type="button" title="Vitesse de lecture">Vitesse 1×</button>
+        </div>
       </div>
       <audio id="audio-player" controls preload="none" aria-label="Piste audio en cours"></audio>
       <div class="playback-progress">
@@ -818,6 +884,10 @@
       // ── Cache localStorage pour data2.json (5 minutes) ───────────────────
       const DATA2_CACHE_KEY = 'emmanuel_data2_v1';
       const DATA2_CACHE_TTL = 5 * 60 * 1000; // 5 minutes en ms
+      const RESUME_KEY = 'emmanuel_lecture_reprise_v1';
+      const SPEED_KEY = 'emmanuel_lecture_vitesse_v1';
+      const SPEED_VALUES = [0.75, 1, 1.25, 1.5];
+      const SPEED_LABELS = ['0,75×', '1×', '1,25×', '1,5×'];
 
       function getCachedData2() {
         try {
@@ -858,6 +928,15 @@
         auditButton: document.getElementById('format-audit'),
         auditCount: document.getElementById('audit-count'),
         playerStatus: document.getElementById('player-status'),
+        playerMode: document.getElementById('player-mode'),
+        resumePlay: document.getElementById('resume-play'),
+        prevTrack: document.getElementById('prev-track'),
+        nextTrack: document.getElementById('next-track'),
+        togglePlay: document.getElementById('toggle-play'),
+        stopPlay: document.getElementById('stop-play'),
+        playAll: document.getElementById('play-all'),
+        playSearch: document.getElementById('play-search'),
+        speedToggle: document.getElementById('speed-toggle'),
         audio: document.getElementById('audio-player'),
         playbackSeek: document.getElementById('playback-seek'),
         playbackTime: document.getElementById('playback-time'),
@@ -897,8 +976,18 @@
       let searchTimer;
       let wakeLock;
       let nativePlayback = false;
+      let nativePlaying = false;
+      let playbackSpeed = 1;
+      let resumeState = null;
+      let lastResumeSaveAt = 0;
       const prefetchAudio = new Audio();
       prefetchAudio.preload = 'auto';
+
+      loadPlaybackSpeed();
+      applyPlaybackSpeed();
+      updateSpeedButton();
+      resumeState = loadSavedResume();
+      updatePlayerControls();
 
       // ── Date du jour (WAT / Africa/Lagos — aligné avec l'accueil et GitHub Actions) ──
       function dateAujourdhuiWAT(date = new Date()) {
@@ -1865,9 +1954,10 @@
           const play = document.createElement('button');
           play.className = 'message-play';
           play.type = 'button';
+          play.dataset.playId = String(message.id);
           play.setAttribute('aria-pressed', 'false');
           play.textContent = '▶ Lire ce message';
-          play.title = '1er clic : boucle sur ce message · 2ème clic : continue vers les messages plus récents ↑';
+          play.title = 'Clique pour lire ce message en boucle.';
           play.addEventListener('click', () => {
             const card = document.getElementById(`message-${Number(message.id) || 0}`);
             const isCurrentlyPlaying = card && card.classList.contains('is-playing');
@@ -1879,6 +1969,7 @@
                 stopAfterTrack = false;
                 setActiveModeButton(play);
                 sendToNative('continue');
+                updatePlayerControls();
                 return;
               }
               const messageIndex = visibleMessages.findIndex((item) => String(item.id) === String(message.id));
@@ -1894,6 +1985,7 @@
                 stopAfterTrack = false;
                 setActiveModeButton(play);
               }
+              updatePlayerControls();
             } else {
               // Répète ce message, tout en gardant la file complète pour les commandes Android.
               loopMode = true;
@@ -1937,6 +2029,7 @@
         elements.resultCount.textContent = elements.search.value.trim()
           ? `${list.length} résultat${list.length > 1 ? 's' : ''} sur ${messages.length}`
           : `${list.length} message${list.length > 1 ? 's' : ''}`;
+        updateCardPlayButtons();
 
         if (keepScroll) window.scrollTo({ top: scrollY, behavior: 'instant' });
       }
@@ -2000,6 +2093,221 @@
         navigator.mediaSession.playbackState = elements.audio.paused ? 'paused' : 'playing';
       }
 
+      function loadPlaybackSpeed() {
+        try {
+          const saved = Number(localStorage.getItem(SPEED_KEY));
+          if (SPEED_VALUES.includes(saved)) playbackSpeed = saved;
+        } catch {}
+      }
+
+      function applyPlaybackSpeed() {
+        if (elements.audio) elements.audio.playbackRate = playbackSpeed;
+      }
+
+      function updateSpeedButton() {
+        if (!elements.speedToggle) return;
+        const index = SPEED_VALUES.indexOf(playbackSpeed);
+        const label = SPEED_LABELS[index >= 0 ? index : 1];
+        elements.speedToggle.textContent = `Vitesse ${label}`;
+        elements.speedToggle.setAttribute('aria-label', `Vitesse de lecture ${label}. Cliquer pour changer.`);
+      }
+
+      function cyclePlaybackSpeed() {
+        const index = SPEED_VALUES.indexOf(playbackSpeed);
+        playbackSpeed = SPEED_VALUES[(index + 1) % SPEED_VALUES.length];
+        applyPlaybackSpeed();
+        updateSpeedButton();
+        try { localStorage.setItem(SPEED_KEY, String(playbackSpeed)); } catch {}
+      }
+
+      function loadSavedResume() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null');
+          if (!saved || saved.id == null) return null;
+          const positionMs = Number(saved.positionMs);
+          if (!Number.isFinite(positionMs) || positionMs < 0) return null;
+          return {
+            id: String(saved.id),
+            part: Number(saved.part) === 2 ? 2 : 1,
+            positionMs
+          };
+        } catch {
+          return null;
+        }
+      }
+
+      function saveResumeState(id, part, positionMs) {
+        if (id == null || !Number.isFinite(positionMs) || positionMs < 0) return;
+        const state = {
+          id: String(id),
+          part: Number(part) === 2 ? 2 : 1,
+          positionMs: Math.round(positionMs),
+          updatedAt: Date.now()
+        };
+        resumeState = state;
+        try { localStorage.setItem(RESUME_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function clearSavedResume() {
+        resumeState = null;
+        try { localStorage.removeItem(RESUME_KEY); } catch {}
+      }
+
+      function saveCurrentPlayback(force = false) {
+        if (nativePlayback) return;
+        const track = playlist[trackIndex];
+        if (!track) return;
+        const audio = elements.audio;
+        if (!audio.getAttribute('src') || audio.ended) return;
+        const positionMs = audio.currentTime * 1000;
+        if (!Number.isFinite(positionMs) || positionMs < 0) return;
+        const now = Date.now();
+        if (!force && now - lastResumeSaveAt < 2000) return;
+        lastResumeSaveAt = now;
+        saveResumeState(track.id, track.part, positionMs);
+      }
+
+      function updateResumeOffer() {
+        const button = elements.resumePlay;
+        if (!button) return;
+        const saved = resumeState;
+        const activeQueue = playlist.length > 0 && trackIndex >= 0;
+        if (!saved || activeQueue) {
+          button.hidden = true;
+          return;
+        }
+        const message = messages.find((item) => String(item.id) === String(saved.id));
+        if (!message) {
+          button.hidden = true;
+          return;
+        }
+        const tracks = trackListFor([message]);
+        const track = tracks.find((item) => item.part === Number(saved.part)) || tracks[0];
+        if (!track) {
+          button.hidden = true;
+          return;
+        }
+        const time = formatTime(saved.positionMs || 0);
+        button.hidden = false;
+        button.dataset.messageId = String(message.id);
+        button.dataset.part = String(track.part);
+        button.textContent = `▶ Reprendre · ${time}`;
+        button.title = `Reprendre : ${message.titre || 'Message ' + message.id} · ID ${message.id} à ${time}`;
+        button.setAttribute('aria-label', button.title);
+      }
+
+      function seekAudioTo(seconds) {
+        const audio = elements.audio;
+        const source = audio.src;
+        const apply = () => {
+          const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+          const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+          audio.currentTime = duration > 0 ? Math.min(safe, Math.max(0, duration - 0.25)) : safe;
+        };
+        if (audio.readyState >= 1) {
+          apply();
+        } else {
+          audio.addEventListener('loadedmetadata', () => {
+            if (audio.src === source) apply();
+          }, { once: true });
+        }
+      }
+
+      function updatePlayerModeLabel() {
+        if (!elements.playerMode) return;
+        const active = playlist.length > 0 && trackIndex >= 0;
+        if (!active) {
+          elements.playerMode.hidden = true;
+          elements.playerMode.textContent = '';
+          return;
+        }
+        elements.playerMode.hidden = false;
+        elements.playerMode.textContent = loopMode ? 'Mode : Boucle' : 'Mode : Continu';
+      }
+
+      function updateCardPlayButtons() {
+        document.querySelectorAll('.message-play[data-play-id]').forEach((button) => {
+          const card = button.closest('.message');
+          if (!card || card.classList.contains('is-unavailable')) return;
+          const isActive = card.classList.contains('is-playing');
+          button.classList.toggle('is-active', isActive);
+          if (isActive) {
+            button.setAttribute('aria-pressed', 'true');
+            if (loopMode) {
+              button.disabled = false;
+              button.textContent = '🔁 Boucle — continuer';
+              button.title = 'Boucle active sur ce message. Cliquer pour passer en lecture continue.';
+            } else {
+              button.disabled = true;
+              button.textContent = '▶ Continu';
+              button.title = 'Lecture continue en cours.';
+            }
+          } else {
+            button.disabled = false;
+            button.setAttribute('aria-pressed', 'false');
+            button.textContent = '▶ Lire ce message';
+            button.title = 'Clique pour lire ce message en boucle.';
+          }
+        });
+      }
+
+      function updateToggleButton() {
+        if (!elements.togglePlay) return;
+        const active = playlist.length > 0 && trackIndex >= 0;
+        if (!active) {
+          elements.togglePlay.textContent = '▶ Lire';
+          elements.togglePlay.disabled = true;
+          return;
+        }
+        elements.togglePlay.disabled = false;
+        const paused = nativePlayback ? !nativePlaying : elements.audio.paused;
+        elements.togglePlay.textContent = paused ? '▶ Reprendre' : '⏸ Pause';
+      }
+
+      function updatePlayerControls() {
+        const active = playlist.length > 0 && trackIndex >= 0;
+        if (elements.prevTrack) elements.prevTrack.disabled = !active || trackIndex <= 0;
+        if (elements.nextTrack) elements.nextTrack.disabled = !active || trackIndex >= playlist.length - 1;
+        if (elements.stopPlay) elements.stopPlay.disabled = !active;
+        updateToggleButton();
+        updatePlayerModeLabel();
+        updateCardPlayButtons();
+        updateResumeOffer();
+      }
+
+      function updateLoopBoundsForTrack(index) {
+        const track = playlist[index];
+        if (!track) return;
+        let start = index;
+        let end = index;
+        while (start > 0 && playlist[start - 1].id === track.id) start--;
+        while (end + 1 < playlist.length && playlist[end + 1].id === track.id) end++;
+        loopStartIndex = start;
+        loopEndIndex = end;
+      }
+
+      function goToPreviousTrack() {
+        if (nativePlayback) {
+          if (playlist.length === 0 || trackIndex > 0) sendToNative('previous');
+          return;
+        }
+        if (!playlist.length || trackIndex <= 0) return;
+        const nextIndex = trackIndex - 1;
+        if (loopMode) updateLoopBoundsForTrack(nextIndex);
+        playTrack(nextIndex);
+      }
+
+      function goToNextTrack() {
+        if (nativePlayback) {
+          if (playlist.length === 0 || trackIndex < playlist.length - 1) sendToNative('next');
+          return;
+        }
+        if (!playlist.length || trackIndex < 0 || trackIndex >= playlist.length - 1) return;
+        const nextIndex = trackIndex + 1;
+        if (loopMode) updateLoopBoundsForTrack(nextIndex);
+        playTrack(nextIndex);
+      }
+
       function setPlayerMode(mode) {
         const playerEl = document.querySelector('.player');
         if (playerEl) playerEl.classList.toggle('is-playing', mode === 'playing');
@@ -2014,6 +2322,7 @@
           setActiveModeButton(null);
           updateMediaSession(null);
           setPlayerMode('idle');
+          updatePlayerControls();
           return;
         }
         elements.playerStatus.dataset.messageId = String(track.id);
@@ -2024,6 +2333,7 @@
         activeCard?.classList.add('is-playing');
         updateMediaSession(track);
         setPlayerMode('playing');
+        updatePlayerControls();
       }
 
       function jumpToCurrentMessage() {
@@ -2064,15 +2374,18 @@
 
       window.onNativePlayback = (state) => {
         nativePlayback = true;
+        nativePlaying = state.playing === true;
         loopMode = state.looping === true;
         updatePlaybackProgress(Number(state.positionMs) || 0, Number(state.durationMs) || 0);
 
-        const toggleBtn = document.getElementById('toggle-play');
-        if (toggleBtn) {
-          toggleBtn.textContent = state.playing ? '⏸ Pause' : '▶ Reprendre';
-        }
-
         if (state.track) {
+          if (!state.ended) {
+            const now = Date.now();
+            if (now - lastResumeSaveAt >= 2000) {
+              lastResumeSaveAt = now;
+              saveResumeState(state.track.id, state.track.part, Number(state.positionMs) || 0);
+            }
+          }
           // Cherche d'abord dans la playlist en cours
           let newIndex = playlist.findIndex((track) =>
             track.id === String(state.track.id) && track.part === Number(state.track.part));
@@ -2112,11 +2425,13 @@
           currentPlayingId = null;
           playlist = [];
           trackIndex = -1;
+          nativePlaying = false;
           setActiveModeButton(null);
           updatePlaybackProgress(0, 0);
           setPlayerMode('idle');
-          if (toggleBtn) toggleBtn.textContent = '⏸ Pause';
+          clearSavedResume();
         }
+        updatePlayerControls();
       };
 
       function formatTime(milliseconds) {
@@ -2195,7 +2510,7 @@
         sourceMessages,
         label,
         modeButton,
-        { loop = false, startMessageId } = {}
+        { loop = false, startMessageId, startPart = null, startPositionMs = 0 } = {}
       ) {
         const tracks = trackListFor(sourceMessages);
         if (!tracks.length) {
@@ -2204,7 +2519,7 @@
         }
         playlist = tracks;
         const requestedStartIndex = startMessageId
-          ? tracks.findIndex((track) => track.id === startMessageId)
+          ? tracks.findIndex((track) => track.id === startMessageId && (startPart == null || track.part === Number(startPart)))
           : 0;
         trackIndex = requestedStartIndex < 0 ? 0 : requestedStartIndex;
         loopMode = loop;
@@ -2222,13 +2537,16 @@
         }
         stopAfterTrack = false;
         setActiveModeButton(modeButton);
+        updatePlayerControls();
         if (sendToNative('play', tracks, { loop, startMessageId })) {
           nativePlayback = true;
+          nativePlaying = true;
           elements.playerStatus.textContent = `${label} · ${sourceMessages.length} messages`;
+          updatePlayerControls();
           return;
         }
         nativePlayback = false;
-        await playTrack(trackIndex);
+        await playTrack(trackIndex, Number(startPositionMs) || 0);
       }
 
       // ── Détection qualité réseau ──────────────────────────────────────────
@@ -2298,15 +2616,16 @@
         note.textContent = 'Audio indisponible pour ce message.';
       }
 
-      async function playTrack(index) {
+      async function playTrack(index, startPositionMs = 0) {
         if (index < 0 || index >= playlist.length) {
-          stopPlayback('Lecture terminée.');
+          stopPlayback('Lecture terminée.', { preserveResume: false });
           return;
         }
         trackIndex = index;
         const track = playlist[index];
         updatePlaybackProgress(0, 0);
         setPlayerStatus(track);
+        saveResumeState(track.id, track.part, Math.max(0, Number(startPositionMs) || 0));
         // Informe le lecteur natif (notification) que la page est passée à cette piste
         sendToNative('sync', { id: track.id, part: track.part });
         await requestWakeLock();
@@ -2352,6 +2671,9 @@
         // La piste a échoué ou l'utilisateur a arrêté pendant l'attente
         if (stopAfterTrack || playlist[trackIndex] !== track) return;
 
+        if (Number(startPositionMs) > 0) seekAudioTo(Number(startPositionMs) / 1000);
+        applyPlaybackSpeed();
+
         // Attache le handler de buffering avant de lancer la lecture
         attachBufferingHandler(elements.audio);
 
@@ -2372,27 +2694,28 @@
           }
         } catch {
           if (stopAfterTrack || playlist[trackIndex] !== track) return;
+          clearSavedResume();
           markMessageAudioUnavailable(track);
-          stopPlayback('Audio indisponible pour ce message.');
+          stopPlayback('Audio indisponible pour ce message.', { preserveResume: false });
         }
       }
 
-      function stopPlayback(message = 'Lecture arrêtée.') {
+      function stopPlayback(message = 'Lecture arrêtée.', { preserveResume = true } = {}) {
+        if (preserveResume) saveCurrentPlayback(true);
+        else clearSavedResume();
         sendToNative('stop');
         nativePlayback = false;
+        nativePlaying = false;
         stopAfterTrack = true;
         loopMode = false;
         loopStartIndex = 0;
         loopEndIndex = 0;
-        playlist = [];
-        trackIndex = -1;
         clearTimeout(_bufferingTimer);
         elements.audio.removeEventListener('waiting', _onAudioWaiting);
         elements.audio.removeEventListener('canplay', _onAudioCanPlay);
         elements.audio.pause();
         elements.audio.removeAttribute('src');
         elements.audio.load();
-        // libère le préchargement
         prefetchAudio.removeAttribute('src');
         prefetchAudio.load();
         updatePlaybackProgress(0, 0);
@@ -2400,8 +2723,11 @@
           wakeLock.release().catch(() => {});
           wakeLock = null;
         }
+        playlist = [];
+        trackIndex = -1;
         setPlayerStatus(null);
         elements.playerStatus.textContent = message;
+        updatePlayerControls();
       }
 
       elements.audio.addEventListener('ended', () => {
@@ -2417,17 +2743,31 @@
         if (nativePlayback || stopAfterTrack) return;
         const track = playlist[trackIndex];
         if (!track || !elements.audio.getAttribute('src')) return;
+        clearSavedResume();
         markMessageAudioUnavailable(track);
-        stopPlayback('Audio indisponible pour ce message.');
+        stopPlayback('Audio indisponible pour ce message.', { preserveResume: false });
       });
 
       elements.audio.addEventListener('play', () => {
+        applyPlaybackSpeed();
         if (!nativePlayback && 'mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+        updatePlayerControls();
       });
 
       elements.audio.addEventListener('pause', () => {
+        saveCurrentPlayback(true);
         if (!nativePlayback && 'mediaSession' in navigator && trackIndex >= 0) navigator.mediaSession.playbackState = 'paused';
+        updatePlayerControls();
       });
+
+      elements.audio.addEventListener('timeupdate', () => saveCurrentPlayback());
+      elements.audio.addEventListener('seeked', () => saveCurrentPlayback(true));
+      elements.audio.addEventListener('loadedmetadata', applyPlaybackSpeed);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveCurrentPlayback(true);
+      });
+      window.addEventListener('pagehide', () => saveCurrentPlayback(true));
 
       // ── Recherche ──────────────────────────────────────────────────────────
 
@@ -2473,18 +2813,18 @@
         elements.search.focus();
       });
 
-      document.getElementById('play-all').addEventListener('click', (event) =>
+      elements.playAll.addEventListener('click', (event) =>
         startQueue(messages, 'Tous les messages', event.currentTarget));
-      document.getElementById('play-search').addEventListener('click', () => {
+      elements.playSearch.addEventListener('click', () => {
         const query = elements.search.value.trim();
         if (!query) {
           elements.playerStatus.textContent = 'Saisis un thème ou une recherche avant de lancer la lecture thématique.';
           elements.search.focus();
           return;
         }
-        startQueue(findMessages(query), 'Lecture thématique', document.getElementById('play-search'));
+        startQueue(findMessages(query), 'Lecture thématique', elements.playSearch);
       });
-      document.getElementById('toggle-play').addEventListener('click', async () => {
+      elements.togglePlay.addEventListener('click', async () => {
         if (nativePlayback) {
           sendToNative('toggle');
           return;
@@ -2500,25 +2840,47 @@
         } else {
           elements.playerStatus.textContent = 'Lance une liste ou choisis un message.';
         }
+        updatePlayerControls();
       });
-      document.getElementById('stop-play').addEventListener('click', () => stopPlayback());
+      elements.stopPlay.addEventListener('click', () => stopPlayback());
+      elements.prevTrack.addEventListener('click', goToPreviousTrack);
+      elements.nextTrack.addEventListener('click', goToNextTrack);
+      elements.speedToggle.addEventListener('click', cyclePlaybackSpeed);
+      elements.resumePlay.addEventListener('click', () => {
+        const saved = resumeState;
+        if (!saved) return;
+        const message = messages.find((item) => String(item.id) === String(saved.id));
+        if (!message) {
+          clearSavedResume();
+          updatePlayerControls();
+          return;
+        }
+        const tracks = trackListFor([message]);
+        const track = tracks.find((item) => item.part === Number(saved.part)) || tracks[0];
+        if (!track) {
+          clearSavedResume();
+          updatePlayerControls();
+          return;
+        }
+        resumeState = { id: String(message.id), part: track.part, positionMs: saved.positionMs };
+        startQueue(messages, `Reprise · ${track.title || 'Message ' + message.id}`, null, {
+          loop: false,
+          startMessageId: String(message.id),
+          startPart: track.part,
+          startPositionMs: saved.positionMs
+        });
+      });
 
       if ('mediaSession' in navigator) {
         for (const [action, handler] of [
-          ['play', () => document.getElementById('toggle-play').click()],
+          ['play', () => elements.togglePlay.click()],
           ['pause', () => {
             if (nativePlayback) sendToNative('pause');
             else elements.audio.pause();
           }],
           ['stop', () => stopPlayback()],
-          ['nexttrack', () => {
-            if (nativePlayback) sendToNative('next');
-            else playTrack(trackIndex + 1);
-          }],
-          ['previoustrack', () => {
-            if (nativePlayback) sendToNative('previous');
-            else playTrack(Math.max(0, trackIndex - 1));
-          }]
+          ['nexttrack', goToNextTrack],
+          ['previoustrack', goToPreviousTrack]
         ]) {
           try { navigator.mediaSession.setActionHandler(action, handler); } catch {}
         }
@@ -2565,9 +2927,11 @@
         elements.search.disabled = false;
         loadFavorites();
         loadReviewIds();
+        resumeState = loadSavedResume();
         document.getElementById('clear-search').hidden = !elements.search.value;
         elements.status.textContent = `Source : data.json · ${messages.length} messages`;
         renderMessages(findMessages(elements.search.value));
+        updatePlayerControls();
         // Vérifie le message du jour à chaque chargement réussi
         checkTodayMessage();
       }
