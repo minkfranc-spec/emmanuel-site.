@@ -33,3 +33,20 @@ L'APK est créé dans
 Le lecteur embarque `lecteur-messages.html`, mais récupère toujours
 `data2.json` directement depuis GitHub. Après une modification de cette page, recopiez-la
 dans `flutter_app/assets/lecteur-messages.html` avant de reconstruire l'APK.
+
+## Manquements connus / À revoir
+
+### Chevauchement bandeau Nouvel An / bouton Favoris (constaté le 29/12/2026, test mobile 360 px)
+
+- Sur mobile 360 px, le bouton flottant Favoris recouvre le coin supérieur droit du
+  bandeau Nouvel An sur environ 6 px et effleure le bord haut du bouton fermer ×
+  (environ 1 px).
+- Le centre du bouton × reste libre et cliquable et le bandeau reste utilisable.
+  Le chevauchement est visible seulement les 31/12 et 01/01, seuls jours d'affichage
+  du bandeau.
+- Décision du 29/12/2026 : on laisse pour cette année, à corriger l'an prochain,
+  éventuellement en session Antigravity pour une correction rapide.
+- Piste de correction à vérifier le moment venu : décaler le bouton Favoris ou le
+  bandeau sur mobile pendant la période des vœux, sans casser le bouton fermer ni
+  créer de débordement horizontal. Retester en simulation 31/12 et 01/01 à 360 px
+  après correction.

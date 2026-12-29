@@ -133,6 +133,110 @@ function selectMessagesPublies(messages, aujourdhui = dateAujourdhuiWAT()) {
         .sort(trierParMoisJourDecroissant);
 }
 
+// ── Nouvel An perpétuel (règle jour+mois, aucune année codée en dur) ──
+const NOUVEL_AN_FERME_KEY = 'emmanuel_voeux_ferme_v1';
+
+function estPeriodeVoeux(date = dateAujourdhuiWAT()) {
+    const cle = cleMoisJour(date);
+    return cle === '12-31' || cle === '01-01';
+}
+
+function trouverMessageParCleJour(messages, date = dateAujourdhuiWAT()) {
+    const cle = cleMoisJour(date);
+    if (!cle) return null;
+    return (Array.isArray(messages) ? messages : [])
+        .find(msg => msg && cleMoisJour(msg.date) === cle) || null;
+}
+
+function voeuxFermesLe(date) {
+    try {
+        return localStorage.getItem(NOUVEL_AN_FERME_KEY) === date;
+    } catch (e) {
+        return false;
+    }
+}
+
+function bandeauVoeuxDoitEtreVisible(date = dateAujourdhuiWAT()) {
+    return estPeriodeVoeux(date) && !voeuxFermesLe(date);
+}
+
+function fermerBandeauVoeux() {
+    const aujourdhui = dateAujourdhuiWAT();
+    try {
+        localStorage.setItem(NOUVEL_AN_FERME_KEY, aujourdhui);
+    } catch (e) { /* stockage indisponible : le bandeau se masque pour la page */ }
+    const bandeau = document.getElementById('newyear-banner');
+    if (bandeau) bandeau.hidden = true;
+}
+
+function allerMessageVoeux(id) {
+    const recherche = document.getElementById('searchInput');
+    if (recherche && recherche.value) {
+        effacerRechercheAccueil();
+    } else if (!document.getElementById('card-' + id)) {
+        afficherAccueil();
+    }
+    const card = document.getElementById('card-' + id);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card.classList.remove('newyear-highlight');
+    void card.offsetWidth;
+    card.classList.add('newyear-highlight');
+    setTimeout(() => card.classList.remove('newyear-highlight'), 2400);
+}
+
+function rafraichirBandeauVoeux() {
+    const bandeau = document.getElementById('newyear-banner');
+    if (!bandeau) return;
+    const aujourdhui = dateAujourdhuiWAT();
+    if (!bandeauVoeuxDoitEtreVisible(aujourdhui)) {
+        bandeau.hidden = true;
+        return;
+    }
+
+    const tr = translations[currentLang] || translations.fr;
+    const texte = document.getElementById('newyear-banner-text');
+    if (texte) texte.textContent = tr.newyearBanner;
+    const boutonFermer = document.getElementById('newyear-banner-close');
+    if (boutonFermer) {
+        boutonFermer.setAttribute('aria-label', tr.newyearClose);
+        boutonFermer.title = tr.newyearClose;
+    }
+
+    const actions = document.getElementById('newyear-banner-actions');
+    const cta = document.getElementById('newyear-banner-cta');
+    const boutonCarte = document.getElementById('newyear-banner-card');
+    const messageJour = trouverMessageParCleJour(tousLesMessages, aujourdhui);
+
+    if (cta) {
+        if (messageJour) {
+            cta.hidden = false;
+            cta.textContent = tr.newyearCta;
+            cta.onclick = () => allerMessageVoeux(messageJour.id);
+        } else {
+            cta.hidden = true;
+            cta.textContent = '';
+            cta.onclick = null;
+        }
+    }
+
+    const estPremierJanvier = cleMoisJour(aujourdhui) === '01-01';
+    if (boutonCarte) {
+        if (estPremierJanvier && messageJour && cleMoisJour(messageJour.date) === '01-01') {
+            boutonCarte.hidden = false;
+            boutonCarte.textContent = tr.newyearCardBtn;
+            boutonCarte.onclick = () => ouvrirCarteNouvelAn(messageJour.id);
+        } else {
+            boutonCarte.hidden = true;
+            boutonCarte.textContent = '';
+            boutonCarte.onclick = null;
+        }
+    }
+
+    if (actions) actions.hidden = (!cta || cta.hidden) && (!boutonCarte || boutonCarte.hidden);
+    bandeau.hidden = false;
+}
+
 function formaterDateAffichage(date, lang) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
     if (!match) return String(date || '');
@@ -189,7 +293,20 @@ const translations = {
         favoritesBack: "⬅ Retour aux favoris",
         favoritesSaveError: "Impossible d'enregistrer les favoris sur cet appareil.",
         tousBtn: "Tout afficher",
-        reduireBtn: "Réduire"
+        reduireBtn: "Réduire",
+        newyearBanner: "✨ Bonne et heureuse année ! Chaque matin, une manne nouvelle.",
+        newyearClose: "Fermer le bandeau de vœux",
+        newyearCta: "Lire le message du jour",
+        newyearCardBtn: "🖼 Carte du 1er janvier",
+        newyearCardTitle: "Carte du 1er janvier",
+        newyearCardAlt: "Carte de vœux du 1er janvier",
+        newyearCardShare: "Partager l'image",
+        newyearCardDownload: "Télécharger l'image",
+        newyearCardCopy: "Copier le texte",
+        newyearCardCopied: "✨ Texte copié !",
+        newyearCardHint: "Pour Facebook, partage le lien ou télécharge l'image pour l'attacher à ta publication.",
+        newyearCardShareUnavailable: "Le partage d'image n'est pas disponible sur cet appareil : télécharge l'image.",
+        newyearCardGreeting: "Chaque matin, une manne nouvelle.\nQue le Seigneur renouvelle tes forces jour après jour,\net que Sa parole éclaire chacun de tes pas.\nBonne et heureuse année !\nEmmanuel, Dieu avec nous"
     },
     en: {
         welcome: "Welcome to EMMANUEL",
@@ -231,7 +348,20 @@ const translations = {
         favoritesBack: "⬅ Back to favorites",
         favoritesSaveError: "Favorites could not be saved on this device.",
         tousBtn: "Show all",
-        reduireBtn: "Reduce"
+        reduireBtn: "Reduce",
+        newyearBanner: "✨ Happy New Year! Every morning brings fresh manna.",
+        newyearClose: "Close the New Year banner",
+        newyearCta: "Read today's message",
+        newyearCardBtn: "🖼 January 1 card",
+        newyearCardTitle: "January 1 card",
+        newyearCardAlt: "New Year greeting card for January 1",
+        newyearCardShare: "Share image",
+        newyearCardDownload: "Download image",
+        newyearCardCopy: "Copy text",
+        newyearCardCopied: "✨ Text copied!",
+        newyearCardHint: "For Facebook, share the link or download the image to attach it to your post.",
+        newyearCardShareUnavailable: "Image sharing is not available on this device: download the image.",
+        newyearCardGreeting: "Every morning, a new manna.\nMay the Lord renew your strength day after day,\nand may His word light each of your steps.\nHappy and blessed New Year!\nEmmanuel, God with us"
     },
     es: {
         welcome: "Bienvenido a EMMANUEL",
@@ -273,7 +403,20 @@ const translations = {
         favoritesBack: "⬅ Volver a favoritos",
         favoritesSaveError: "No se pudieron guardar los favoritos en este dispositivo.",
         tousBtn: "Ver todos",
-        reduireBtn: "Reducir"
+        reduireBtn: "Reducir",
+        newyearBanner: "✨ ¡Feliz Año Nuevo! Cada mañana, un maná nuevo.",
+        newyearClose: "Cerrar el banner de Año Nuevo",
+        newyearCta: "Leer el mensaje del día",
+        newyearCardBtn: "🖼 Tarjeta del 1 de enero",
+        newyearCardTitle: "Tarjeta del 1 de enero",
+        newyearCardAlt: "Tarjeta de felicitación del 1 de enero",
+        newyearCardShare: "Compartir la imagen",
+        newyearCardDownload: "Descargar la imagen",
+        newyearCardCopy: "Copiar el texto",
+        newyearCardCopied: "✨ ¡Texto copiado!",
+        newyearCardHint: "Para Facebook, comparte el enlace o descarga la imagen para adjuntarla a tu publicación.",
+        newyearCardShareUnavailable: "Compartir la imagen no está disponible en este dispositivo: descarga la imagen.",
+        newyearCardGreeting: "Cada mañana, un maná nuevo.\nQue el Señor renueve tus fuerzas día tras día,\ny que Su palabra ilumine cada uno de tus pasos.\n¡Feliz y bendecido Año Nuevo!\nEmmanuel, Dios con nosotros"
     }
 };
 
@@ -456,6 +599,7 @@ function setLanguage(lang) {
     mettreAJourBoutonsFavoris();
     afficherAccueil();
     genererBoutonsMois();
+    rafraichirBandeauVoeux();
 }
 
 function afficherCommunique() {
@@ -691,10 +835,13 @@ function creerCard(msg, isPremiere = false) {
             <button class="btn-scroll" id="btn-scroll-${msg.id}" onclick="toggleScrollSync('${cardId}', ${msg.id})" data-tip="${translations[currentLang].tipScroll}">📜</button>
         </div>` : '';
     const messageActions = `<div class="message-actions">${boutonsLecture}${favoriteButton}</div>`;
+    const carteNouvelAnHtml = cleMoisJour(msg.date) === '01-01'
+        ? `<button type="button" class="newyear-card-open" data-newyear-card-id="${msg.id}">${translations[currentLang].newyearCardBtn}</button>`
+        : '';
 
     // Pour l'espagnol, on génère d'abord avec le texte FR/EN, puis on traduit en arrière-plan
     if (currentLang === 'es') {
-        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
+        const html = `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge" id="cat-${msg.id}">${categorie}</span><h3 class="msg-title" id="tit-${msg.id}">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content" id="txt-${msg.id}"><span style="color:#aaa;font-style:italic;">Traduciendo... ✨</span></div>${carteNouvelAnHtml}<button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
         // Traduction en arrière-plan
         (async () => {
             const [titreTrad, texteTrad, categorieTrad] = await Promise.all([
@@ -712,7 +859,7 @@ function creerCard(msg, isPremiere = false) {
         return html;
     }
 
-    return `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div><button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
+    return `<div class="message-card" id="${cardId}">${imgHtml}<span class="cat-badge">${categorie}</span><h3 class="msg-title">${titre}</h3>${audioHtml}${messageActions}<div class="msg-content">${texteFormate}</div>${carteNouvelAnHtml}<button class="copy-btn" data-titre="${titreEnc}" data-texte="${texteEnc}" data-id="${idEnc}">${translations[currentLang].shareBtn}</button><span class="published-date">${translations[currentLang].published} ${dateAffichee}</span></div>`;
 }
 
 function demarrerScrollSync(card, audio) {
@@ -775,6 +922,7 @@ function libererWakeLock() {
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
+        rafraichirBandeauVoeux();
         const audios = document.querySelectorAll('audio');
         const enCours = [...audios].some(a => !a.paused);
         if (enCours) activerWakeLock(); else libererWakeLock();
@@ -1106,6 +1254,461 @@ function telechargerImage() {
     }).catch(() => {
         afficherToast('Impossible de charger la librairie Image. Vérifie ta connexion.');
     });
+}
+
+// ── Carte de partage du 1er janvier (Canvas pur, vœux validés) ──
+const etatCarteNouvelAn = {
+    blob: null,
+    urlApercu: null,
+    fichier: null,
+    msg: null,
+    titreEffectif: '',
+    texteEffectif: '',
+    textePartage: '',
+    urlMessage: '',
+    nomFichier: '',
+    jeton: 0
+};
+
+function lireCouleurNY(nomVariable, fallback) {
+    try {
+        const valeur = getComputedStyle(document.documentElement).getPropertyValue(nomVariable).trim();
+        return valeur || fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
+
+function hexVersRgbaNY(couleur, alpha) {
+    let c = String(couleur || '').trim();
+    if (/^#[0-9a-f]{3}$/i.test(c)) {
+        c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+    }
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c);
+    if (!m) return `rgba(0,0,0,${alpha})`;
+    return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
+}
+
+function decouperTexteNY(ctx, texte, largeurMax) {
+    const mots = String(texte || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!mots.length) return [];
+    const lignes = [];
+    let courante = '';
+    const pousserMot = (mot) => {
+        const essai = courante ? courante + ' ' + mot : mot;
+        if (ctx.measureText(essai).width <= largeurMax || !courante) {
+            if (!courante && ctx.measureText(mot).width > largeurMax) {
+                let morceau = '';
+                for (const car of Array.from(mot)) {
+                    if (morceau && ctx.measureText(morceau + car).width > largeurMax) {
+                        lignes.push(morceau);
+                        morceau = car;
+                    } else {
+                        morceau += car;
+                    }
+                }
+                courante = morceau;
+            } else {
+                courante = essai;
+            }
+        } else {
+            lignes.push(courante);
+            courante = mot;
+        }
+    };
+    for (const mot of mots) pousserMot(mot);
+    if (courante) lignes.push(courante);
+    return lignes;
+}
+
+function tronquerDerniereLigneNY(ctx, lignes, largeurMax) {
+    if (!lignes.length) return;
+    let derniere = lignes[lignes.length - 1].replace(/…$/, '');
+    if (ctx.measureText(derniere + '…').width <= largeurMax) {
+        lignes[lignes.length - 1] = derniere + '…';
+        return;
+    }
+    const caracteres = Array.from(derniere);
+    while (caracteres.length && ctx.measureText(caracteres.join('').trimEnd() + '…').width > largeurMax) {
+        caracteres.pop();
+    }
+    lignes[lignes.length - 1] = caracteres.join('').trimEnd() + '…';
+}
+
+function dessinerLignesCentreNY(ctx, lignes, centreX, yTop, hauteurLigne, couleur, alpha = 1) {
+    ctx.save();
+    ctx.fillStyle = couleur;
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lignes.forEach((ligne, i) => {
+        ctx.fillText(ligne, centreX, yTop + hauteurLigne / 2 + i * hauteurLigne);
+    });
+    ctx.restore();
+    return yTop + lignes.length * hauteurLigne;
+}
+
+function dessinerTexteEspaceNY(ctx, texte, centreX, y, espacement, couleur, alpha = 1) {
+    const caracteres = Array.from(String(texte || ''));
+    const largeurs = caracteres.map(c => ctx.measureText(c).width);
+    const largeurTotale = largeurs.reduce((a, b) => a + b, 0) + espacement * Math.max(0, caracteres.length - 1);
+    ctx.save();
+    ctx.fillStyle = couleur;
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    let x = centreX - largeurTotale / 2;
+    caracteres.forEach((c, i) => {
+        ctx.fillText(c, x, y);
+        x += largeurs[i] + espacement;
+    });
+    ctx.restore();
+}
+
+function dessinerSeparateurNY(ctx, y, largeur, couleur) {
+    const demi = largeur / 2;
+    ctx.save();
+    ctx.strokeStyle = hexVersRgbaNY(couleur, 0.55);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(540 - demi, y);
+    ctx.lineTo(540 - 15, y);
+    ctx.moveTo(540 + 15, y);
+    ctx.lineTo(540 + demi, y);
+    ctx.stroke();
+    ctx.fillStyle = couleur;
+    ctx.beginPath();
+    ctx.moveTo(540, y - 6);
+    ctx.lineTo(546, y);
+    ctx.lineTo(540, y + 6);
+    ctx.lineTo(534, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function formaterDateVoeuxNY(lang, annee) {
+    if (lang === 'en') return `January 1, ${annee}`;
+    if (lang === 'es') return `1 de enero de ${annee}`;
+    return `1er janvier ${annee}`;
+}
+
+function extraireExtraitNY(texte, maxChars = 360) {
+    const propre = String(texte || '')
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/\*\*(.*?)\*\*/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const caracteres = Array.from(propre);
+    if (caracteres.length <= maxChars) return propre;
+    let coupe = caracteres.slice(0, maxChars).join('');
+    const dernierEspace = coupe.lastIndexOf(' ');
+    if (dernierEspace > maxChars * 0.55) coupe = coupe.slice(0, dernierEspace);
+    return coupe.trimEnd() + '…';
+}
+
+function genererCarteNouvelAnCanvas(msg, titre, texte, lang, annee) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponible');
+
+    const cFond = lireCouleurNY('--ny-carte-fond', '#111');
+    const cFond2 = lireCouleurNY('--ny-carte-fond2', '#111');
+    const cTexte = lireCouleurNY('--ny-carte-texte', '#fff');
+    const cOr = lireCouleurNY('--ny-carte-or', '#fff');
+    const cOrClair = lireCouleurNY('--ny-carte-or-clair', '#fff');
+    const tr = translations[lang] || translations.fr;
+    const centre = 540;
+    const largeurMax = 884;
+
+    const fond = ctx.createLinearGradient(0, 0, 1080, 1350);
+    fond.addColorStop(0, cFond);
+    fond.addColorStop(1, cFond2);
+    ctx.fillStyle = fond;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    const halo = ctx.createRadialGradient(540, 240, 0, 540, 240, 640);
+    halo.addColorStop(0, hexVersRgbaNY(cOr, 0.12));
+    halo.addColorStop(1, hexVersRgbaNY(cOr, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    ctx.strokeStyle = hexVersRgbaNY(cOr, 0.38);
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(34, 34, 1012, 1282);
+    ctx.strokeStyle = hexVersRgbaNY(cOr, 0.16);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(46, 46, 988, 1258);
+
+    // Marque
+    ctx.font = '700 22px Montserrat, Arial, sans-serif';
+    dessinerTexteEspaceNY(ctx, 'EMMANUEL — DPV', centre, 112, 6, cOr, 0.92);
+
+    // Date avec année courante calculée automatiquement
+    ctx.font = '600 29px Montserrat, Arial, sans-serif';
+    dessinerTexteEspaceNY(ctx, formaterDateVoeuxNY(lang, annee), centre, 170, 2, cOrClair, 0.95);
+
+    // Titre du message
+    const titreMaj = String(titre || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    let tailleTitre = 54;
+    let lignesTitre = [];
+    while (tailleTitre >= 34) {
+        ctx.font = `900 ${tailleTitre}px Montserrat, Arial, sans-serif`;
+        lignesTitre = decouperTexteNY(ctx, titreMaj, largeurMax);
+        const maxLignes = tailleTitre >= 46 ? 3 : 4;
+        if (lignesTitre.length <= maxLignes) break;
+        tailleTitre -= 4;
+    }
+    if (tailleTitre < 34) {
+        tailleTitre = 34;
+        ctx.font = `900 ${tailleTitre}px Montserrat, Arial, sans-serif`;
+        lignesTitre = decouperTexteNY(ctx, titreMaj, largeurMax);
+        if (lignesTitre.length > 4) {
+            lignesTitre = lignesTitre.slice(0, 4);
+            tronquerDerniereLigneNY(ctx, lignesTitre, largeurMax);
+        }
+    }
+    const hLigneTitre = Math.round(tailleTitre * 1.22);
+    const yTitre = 228;
+    dessinerLignesCentreNY(ctx, lignesTitre, centre, yTitre, hLigneTitre, cTexte, 1);
+    let finTitre = yTitre + Math.max(1, lignesTitre.length) * hLigneTitre;
+
+    let ySep = finTitre + 32;
+    dessinerSeparateurNY(ctx, ySep, 208, cOr);
+
+    // Texte de vœux validé, intégral, tel quel
+    const lignesVoeuxTexte = String(tr.newyearCardGreeting || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+    let tailleVoeux = 33;
+    let lignesVoeux = [];
+    while (tailleVoeux >= 24) {
+        ctx.font = `italic 500 ${tailleVoeux}px Lora, Georgia, serif`;
+        lignesVoeux = [];
+        let tient = true;
+        for (const ligne of lignesVoeuxTexte) {
+            const morceaux = decouperTexteNY(ctx, ligne, 840);
+            if (morceaux.length > 1) tient = false;
+            lignesVoeux.push(...morceaux);
+        }
+        if (tient) break;
+        tailleVoeux -= 1;
+    }
+    if (tailleVoeux < 24) {
+        tailleVoeux = 24;
+        ctx.font = `italic 500 ${tailleVoeux}px Lora, Georgia, serif`;
+        lignesVoeux = [];
+        for (const ligne of lignesVoeuxTexte) lignesVoeux.push(...decouperTexteNY(ctx, ligne, 840));
+    }
+    const hLigneVoeux = Math.round(tailleVoeux * 1.55);
+    const yVoeux = ySep + 30;
+    for (let i = 0; i < lignesVoeux.length; i++) {
+        const estDerniere = i === lignesVoeux.length - 1;
+        dessinerLignesCentreNY(ctx, [lignesVoeux[i]], centre, yVoeux + i * hLigneVoeux, hLigneVoeux, estDerniere ? cOrClair : cTexte, estDerniere ? 0.98 : 1);
+    }
+    const finVoeux = yVoeux + lignesVoeux.length * hLigneVoeux;
+
+    ySep = finVoeux + 24;
+    dessinerSeparateurNY(ctx, ySep, 140, cOr);
+
+    // Extrait du message : réduit si besoin, jamais les vœux
+    const extrait = extraireExtraitNY(texte, 360);
+    const yExtrait = ySep + 26;
+    const yMaxExtrait = 1192;
+    const hLigneExtrait = 39;
+    const maxLignesDispo = Math.max(1, Math.floor((yMaxExtrait - yExtrait) / hLigneExtrait));
+    const maxLignesExtrait = Math.min(6, maxLignesDispo);
+    ctx.font = '500 26px Lora, Georgia, serif';
+    let lignesExtrait = decouperTexteNY(ctx, extrait, 820);
+    if (lignesExtrait.length > maxLignesExtrait) {
+        lignesExtrait = lignesExtrait.slice(0, maxLignesExtrait);
+        tronquerDerniereLigneNY(ctx, lignesExtrait, 820);
+    }
+    if (lignesExtrait.length) {
+        dessinerLignesCentreNY(ctx, lignesExtrait, centre, yExtrait, hLigneExtrait, cTexte, 0.86);
+    }
+
+    // Pied de carte
+    ctx.font = '700 22px Montserrat, Arial, sans-serif';
+    dessinerTexteEspaceNY(ctx, 'emmanuel-dpv.pages.dev', centre, 1240, 3, cOr, 0.95);
+    ctx.font = 'italic 400 19px Lora, Georgia, serif';
+    dessinerLignesCentreNY(ctx, ['Pasteur Emmanuel'], centre, 1270, 28, cOrClair, 0.8);
+
+    return canvas;
+}
+
+function canvasVersBlobNY(canvas) {
+    return new Promise((resolve, reject) => {
+        if (canvas.toBlob) {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG vide')), 'image/png');
+            return;
+        }
+        try {
+            const data = canvas.toDataURL('image/png');
+            const bin = atob(data.split(',')[1]);
+            const octets = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i);
+            resolve(new Blob([octets], { type: 'image/png' }));
+        } catch (e) {
+            reject(e);
+        }
+    });
+}
+
+function nettoyerApercuCarteNouvelAn() {
+    if (etatCarteNouvelAn.urlApercu) {
+        URL.revokeObjectURL(etatCarteNouvelAn.urlApercu);
+        etatCarteNouvelAn.urlApercu = null;
+    }
+}
+
+function fermerCarteNouvelAn() {
+    etatCarteNouvelAn.jeton++;
+    nettoyerApercuCarteNouvelAn();
+    const modal = document.getElementById('newyear-card-modal');
+    const overlay = document.getElementById('newyear-card-overlay');
+    const img = document.getElementById('newyear-card-img');
+    if (img) { img.removeAttribute('src'); img.alt = ''; }
+    if (modal) modal.hidden = true;
+    if (overlay) overlay.hidden = true;
+    etatCarteNouvelAn.blob = null;
+    etatCarteNouvelAn.fichier = null;
+    etatCarteNouvelAn.msg = null;
+    etatCarteNouvelAn.textePartage = '';
+    etatCarteNouvelAn.urlMessage = '';
+    const retry = document.getElementById('newyear-card-share');
+    if (retry) retry.hidden = true;
+}
+
+function ouvrirCarteNouvelAn(id) {
+    const msg = tousLesMessages.find(m => Number(m.id) === Number(id));
+    if (!msg || cleMoisJour(msg.date) !== '01-01') return;
+    const modal = document.getElementById('newyear-card-modal');
+    const overlay = document.getElementById('newyear-card-overlay');
+    if (!modal || !overlay) return;
+
+    const tr = translations[currentLang] || translations.fr;
+    const jeton = ++etatCarteNouvelAn.jeton;
+    nettoyerApercuCarteNouvelAn();
+    etatCarteNouvelAn.blob = null;
+    etatCarteNouvelAn.fichier = null;
+    etatCarteNouvelAn.msg = msg;
+    etatCarteNouvelAn.textePartage = '';
+    etatCarteNouvelAn.urlMessage = '';
+    etatCarteNouvelAn.titreEffectif = '';
+    etatCarteNouvelAn.texteEffectif = '';
+
+    const img = document.getElementById('newyear-card-img');
+    if (img) { img.removeAttribute('src'); img.alt = tr.newyearCardAlt; }
+    const titreModal = document.getElementById('newyear-card-title');
+    if (titreModal) titreModal.textContent = tr.newyearCardTitle;
+    const btnFermer = document.getElementById('newyear-card-close');
+    if (btnFermer) btnFermer.setAttribute('aria-label', tr.contactClose);
+    const btnAnnuler = document.getElementById('newyear-card-cancel');
+    if (btnAnnuler) btnAnnuler.textContent = tr.shareCancel;
+    const hint = document.getElementById('newyear-card-hint');
+    if (hint) hint.textContent = tr.newyearCardHint;
+    const btnShare = document.getElementById('newyear-card-share');
+    if (btnShare) { btnShare.textContent = tr.newyearCardShare; btnShare.hidden = true; }
+    const btnDownload = document.getElementById('newyear-card-download');
+    if (btnDownload) btnDownload.textContent = tr.newyearCardDownload;
+    const btnCopy = document.getElementById('newyear-card-copy');
+    if (btnCopy) btnCopy.textContent = tr.newyearCardCopy;
+
+    modal.hidden = false;
+    overlay.hidden = false;
+
+    (async () => {
+        const annee = dateAujourdhuiWAT().slice(0, 4);
+        let titre = t(msg, 'titre') || '';
+        let texte = t(msg, 'texte') || '';
+        if (currentLang === 'es') {
+            try {
+                const [titreTrad, texteTrad] = await Promise.all([tES(msg, 'titre'), tES(msg, 'texte')]);
+                if (titreTrad) titre = titreTrad;
+                if (texteTrad) texte = texteTrad;
+            } catch (e) { /* secours : texte source */ }
+        }
+        try {
+            if (document.fonts && document.fonts.ready) {
+                try { await document.fonts.ready; } catch (e) {}
+            }
+            const canvas = genererCarteNouvelAnCanvas(msg, titre, texte, currentLang, annee);
+            if (jeton !== etatCarteNouvelAn.jeton || modal.hidden) return;
+            const blob = await canvasVersBlobNY(canvas);
+            if (jeton !== etatCarteNouvelAn.jeton || modal.hidden) return;
+            etatCarteNouvelAn.blob = blob;
+            etatCarteNouvelAn.titreEffectif = titre;
+            etatCarteNouvelAn.texteEffectif = texte;
+            etatCarteNouvelAn.nomFichier = `emmanuel-voeux-1er-janvier-${annee}.png`;
+            const fichier = new File([blob], etatCarteNouvelAn.nomFichier, { type: 'image/png' });
+            etatCarteNouvelAn.fichier = fichier;
+            const lien = `https://emmanuel-dpv.pages.dev/message/${msg.id}`;
+            etatCarteNouvelAn.urlMessage = lien;
+            etatCarteNouvelAn.textePartage = `${titre}\n\n${extraireExtraitNY(texte, 200)}\n\n${lien}`;
+            const urlApercu = URL.createObjectURL(blob);
+            etatCarteNouvelAn.urlApercu = urlApercu;
+            if (img) img.src = urlApercu;
+            if (btnShare) {
+                const peutPartager = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [fichier] }));
+                btnShare.hidden = !peutPartager;
+            }
+        } catch (e) {
+            if (jeton === etatCarteNouvelAn.jeton) {
+                if (hint) hint.textContent = tr.newyearCardShareUnavailable;
+            }
+        }
+    })();
+}
+
+async function partagerImageCarteNouvelAn() {
+    const fichier = etatCarteNouvelAn.fichier;
+    if (!fichier || !navigator.share) return;
+    try {
+        await navigator.share({
+            files: [fichier],
+            title: etatCarteNouvelAn.titreEffectif,
+            text: etatCarteNouvelAn.textePartage
+        });
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        afficherToast((translations[currentLang] || translations.fr).newyearCardShareUnavailable);
+    }
+}
+
+function telechargerImageCarteNouvelAn() {
+    if (!etatCarteNouvelAn.blob) return;
+    const url = URL.createObjectURL(etatCarteNouvelAn.blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = etatCarteNouvelAn.nomFichier || 'emmanuel-voeux-1er-janvier.png';
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function partagerTexteCarteNouvelAn(type) {
+    if (!etatCarteNouvelAn.textePartage) return;
+    if (type === 'wa') {
+        const w = window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(etatCarteNouvelAn.textePartage), '_blank');
+        if (w) w.opener = null;
+    } else if (type === 'fb') {
+        const w = window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(etatCarteNouvelAn.urlMessage), '_blank');
+        if (w) w.opener = null;
+    }
+}
+
+function copierTexteCarteNouvelAn() {
+    if (!etatCarteNouvelAn.textePartage) return;
+    const tr = translations[currentLang] || translations.fr;
+    const copier = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(etatCarteNouvelAn.textePartage)
+        : Promise.reject(new Error('clipboard'));
+    copier.then(() => afficherToast(tr.newyearCardCopied)).catch(() => afficherToast(tr.newyearCardCopied));
 }
 
 let affichageTousActif = false;
@@ -1454,6 +2057,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Délégation des clics sur les boutons Partager (data-attributes, robuste avec textes longs)
     document.body.addEventListener('click', function(e) {
+        const btnCarteNouvelAn = e.target.closest('.newyear-card-open');
+        if (btnCarteNouvelAn) {
+            ouvrirCarteNouvelAn(btnCarteNouvelAn.getAttribute('data-newyear-card-id'));
+            return;
+        }
         const btn = e.target.closest('.copy-btn');
         if (!btn) return;
         const titreEnc = btn.getAttribute('data-titre');
@@ -1461,6 +2069,33 @@ document.addEventListener('DOMContentLoaded', function() {
         const id = btn.getAttribute('data-id');
         if (titreEnc && texteEnc) ouvrirMenuPartage(titreEnc, texteEnc, id);
     });
+
+    // Nouvel An : fermeture du bandeau + fenêtre de la carte
+    const fermerBandeau = document.getElementById('newyear-banner-close');
+    if (fermerBandeau) fermerBandeau.addEventListener('click', fermerBandeauVoeux);
+    const overlayCarte = document.getElementById('newyear-card-overlay');
+    if (overlayCarte) overlayCarte.addEventListener('click', fermerCarteNouvelAn);
+    const fermerCarte1 = document.getElementById('newyear-card-close');
+    if (fermerCarte1) fermerCarte1.addEventListener('click', fermerCarteNouvelAn);
+    const fermerCarte2 = document.getElementById('newyear-card-cancel');
+    if (fermerCarte2) fermerCarte2.addEventListener('click', fermerCarteNouvelAn);
+    const partagerImage = document.getElementById('newyear-card-share');
+    if (partagerImage) partagerImage.addEventListener('click', partagerImageCarteNouvelAn);
+    const telechargerCarte = document.getElementById('newyear-card-download');
+    if (telechargerCarte) telechargerCarte.addEventListener('click', telechargerImageCarteNouvelAn);
+    const partagerWa = document.getElementById('newyear-card-wa');
+    if (partagerWa) partagerWa.addEventListener('click', () => partagerTexteCarteNouvelAn('wa'));
+    const partagerFb = document.getElementById('newyear-card-fb');
+    if (partagerFb) partagerFb.addEventListener('click', () => partagerTexteCarteNouvelAn('fb'));
+    const copierCarte = document.getElementById('newyear-card-copy');
+    if (copierCarte) copierCarte.addEventListener('click', copierTexteCarteNouvelAn);
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const modal = document.getElementById('newyear-card-modal');
+        if (modal && !modal.hidden) fermerCarteNouvelAn();
+    });
+    rafraichirBandeauVoeux();
+    setInterval(rafraichirBandeauVoeux, 60 * 1000);
 
     // Label au survol du bouton "Tout afficher"
     const tousLink = document.getElementById('tousLink');

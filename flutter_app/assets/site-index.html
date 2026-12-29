@@ -150,6 +150,15 @@
     <h1>EMMANUEL</h1>
     <div class="intro-text" id="intro-txt">La Lumière qui éclaire chaque pas sur le chemin de la Vie.</div>
 
+    <div id="newyear-banner" class="newyear-banner" role="region" aria-labelledby="newyear-banner-text" hidden>
+        <button type="button" id="newyear-banner-close" class="newyear-banner-close" aria-label="Fermer le bandeau de vœux" title="Fermer">×</button>
+        <p id="newyear-banner-text" class="newyear-banner-text"></p>
+        <div id="newyear-banner-actions" class="newyear-banner-actions" hidden>
+            <button type="button" id="newyear-banner-cta" class="newyear-banner-cta" hidden></button>
+            <button type="button" id="newyear-banner-card" class="newyear-banner-cta newyear-banner-card" hidden></button>
+        </div>
+    </div>
+
     <div class="search-container">
         <input type="text" id="searchInput" class="search-input" placeholder="Rechercher un message..." oninput="filtrerMessages()">
         <span class="search-icon">🔍</span>
@@ -204,6 +213,26 @@
             <div class="share-item" onclick="actionPartage('image')"><div class="share-icon bg-img">🖼</div><span id="share-img-label">Image</span></div>
         </div>
         <div id="share-cancel-btn" class="close-modal" onclick="fermerPartage()">Annuler</div>
+    </div>
+
+    <div id="newyear-card-overlay" class="newyear-card-overlay" hidden></div>
+    <div id="newyear-card-modal" class="newyear-card-modal" role="dialog" aria-modal="true" aria-labelledby="newyear-card-title" hidden>
+        <div class="newyear-card-head">
+            <h2 id="newyear-card-title">Carte du 1er janvier</h2>
+            <button type="button" id="newyear-card-close" class="newyear-card-close" aria-label="Fermer">×</button>
+        </div>
+        <div class="newyear-card-preview">
+            <img id="newyear-card-img" alt="">
+        </div>
+        <p id="newyear-card-hint" class="newyear-card-hint"></p>
+        <div class="newyear-card-actions">
+            <button type="button" id="newyear-card-share" hidden></button>
+            <button type="button" id="newyear-card-download"></button>
+            <button type="button" id="newyear-card-wa">WhatsApp</button>
+            <button type="button" id="newyear-card-fb">Facebook</button>
+            <button type="button" id="newyear-card-copy"></button>
+        </div>
+        <button type="button" id="newyear-card-cancel" class="close-modal" style="background:none;border:0;cursor:pointer;"></button>
     </div>
 
     <script src="script.js"></script>

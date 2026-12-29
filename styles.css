@@ -1,6 +1,17 @@
 :root {
   --or-decoration: #d4af37;
   --or-texte: #7a5f0d;
+
+  /* Nouvel An — palette unique à modifier chaque année */
+  --ny-fond: #fbf7ec;
+  --ny-encre: #221c12;
+  --ny-or-texte: #6b520c;
+  --ny-or: #c9a227;
+  --ny-carte-fond: #17130c;
+  --ny-carte-fond2: #2a2111;
+  --ny-carte-texte: #f6f0e2;
+  --ny-carte-or: #e3c15c;
+  --ny-carte-or-clair: #ecd58a;
 }
 
 * { box-sizing: border-box; scroll-behavior: smooth; }
@@ -58,7 +69,8 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .msg-img { width: 100%; border-radius: 10px; margin-bottom: 20px; display: block; }
 .msg-title { font-family: 'Montserrat', sans-serif; text-align: center; margin: 10px 0 15px; color: #1a1a1a; font-size: 1.15em; font-weight: 900; line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; }
 .cat-badge { font-size: 0.75em; color: var(--or-texte); font-weight: 900; text-transform: uppercase; }
-.msg-content { text-align: justify; text-align-last: left; line-height: 1.65; font-size: 1.05em; max-width: 65ch; margin-left: auto; margin-right: auto; white-space: pre-line; color: #1a1a1a; font-weight: 400; overflow-wrap: anywhere; hyphens: auto; }
+.msg-content { text-align: justify; text-align-last: left; text-justify: inter-word; line-height: 1.65; font-size: 1.05em; max-width: 65ch; margin-left: auto; margin-right: auto; white-space: pre-line; color: #1a1a1a; font-weight: 400; overflow-wrap: anywhere; hyphens: manual; }
+html[lang="fr"] .msg-content { hyphens: auto; -webkit-hyphens: auto; }
 .scroll-actif .msg-content { max-height: 320px; overflow-y: auto; scroll-behavior: auto; padding-right: 6px; }
 .msg-content strong { font-family: 'Montserrat', sans-serif; font-weight: 900; color: #000000; }
 .message-card audio { accent-color: var(--or-texte); }
@@ -170,6 +182,35 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 .bg-img { background: #8E44AD; }
 .close-modal { margin-top: 25px; color: #95a5a6; font-family: 'Montserrat', sans-serif; font-size: 12px; text-transform: uppercase; cursor: pointer; font-weight: 900; }
 
+/* ── Nouvel An perpétuel (bandeau + carte du 1er janvier) ── */
+.newyear-banner { position: relative; width: 92%; max-width: 540px; margin: 0 auto 22px; padding: 18px 48px 18px 18px; box-sizing: border-box; background: var(--ny-fond); color: var(--ny-encre); border: 1px solid var(--ny-or); border-left: 5px solid var(--ny-or); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.06); font-family: 'Montserrat', sans-serif; text-align: left; }
+.newyear-banner[hidden] { display: none; }
+.newyear-banner-text { margin: 0; font-family: 'Lora', serif; font-size: 1em; line-height: 1.5; font-weight: 500; color: var(--ny-encre); overflow-wrap: anywhere; }
+.newyear-banner-close { position: absolute; top: 4px; right: 4px; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ny-or-texte); font-family: 'Montserrat', sans-serif; font-size: 1.5rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.newyear-banner-close:hover, .newyear-banner-close:focus-visible { background: rgba(201,162,39,0.16); outline: none; }
+.newyear-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.newyear-banner-actions[hidden], .newyear-banner-cta[hidden] { display: none; }
+.newyear-banner-cta { min-height: 40px; padding: 9px 14px; border: 1px solid var(--ny-or-texte); border-radius: 999px; background: transparent; color: var(--ny-or-texte); font-family: 'Montserrat', sans-serif; font-size: 0.78em; font-weight: 700; letter-spacing: 0.4px; cursor: pointer; }
+.newyear-banner-cta:hover, .newyear-banner-cta:focus-visible { background: rgba(201,162,39,0.14); outline: none; }
+.newyear-banner-card { background: var(--ny-or-texte); color: var(--ny-fond); }
+.newyear-banner-card:hover, .newyear-banner-card:focus-visible { background: var(--ny-encre); color: var(--ny-fond); }
+.newyear-card-open { display: block; width: 100%; margin: 14px 0 0; padding: 13px; border: 2px solid var(--ny-or-texte); border-radius: 10px; background: var(--ny-fond); color: var(--ny-or-texte); font-family: 'Montserrat', sans-serif; font-size: 0.85em; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; }
+.newyear-card-open:hover, .newyear-card-open:focus-visible { background: #f3e9d2; outline: none; }
+.newyear-highlight { box-shadow: 0 0 0 3px var(--ny-or), 0 10px 40px rgba(0,0,0,0.12) !important; transition: box-shadow 0.3s ease; }
+.newyear-card-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.62); z-index: 3400; }
+.newyear-card-overlay[hidden], .newyear-card-modal[hidden], #newyear-card-share[hidden] { display: none; }
+.newyear-card-modal { position: fixed; z-index: 3500; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 460px); max-height: 92vh; overflow-y: auto; box-sizing: border-box; padding: 16px 16px 10px; background: #fff; border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.35); text-align: center; }
+.newyear-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.newyear-card-head h2 { margin: 0; font-family: 'Montserrat', sans-serif; font-size: 0.95em; font-weight: 900; color: var(--ny-or-texte); text-transform: uppercase; letter-spacing: 1px; text-align: left; }
+.newyear-card-close { flex: 0 0 auto; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ny-or-texte); font-family: 'Montserrat', sans-serif; font-size: 1.4rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.newyear-card-close:hover, .newyear-card-close:focus-visible { background: var(--ny-fond); outline: none; }
+.newyear-card-preview { background: var(--ny-carte-fond); border-radius: 12px; overflow: hidden; display: flex; justify-content: center; }
+.newyear-card-preview img { display: block; width: 100%; height: auto; max-height: 58vh; object-fit: contain; }
+.newyear-card-hint { margin: 10px 4px 8px; color: #5b5548; font-family: 'Lora', serif; font-size: 0.78em; line-height: 1.45; overflow-wrap: anywhere; }
+.newyear-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.newyear-card-actions button { flex: 1 1 40%; min-height: 42px; padding: 9px 12px; border: 1px solid var(--ny-or-texte); border-radius: 10px; background: var(--ny-fond); color: var(--ny-or-texte); font-family: 'Montserrat', sans-serif; font-size: 0.78em; font-weight: 700; cursor: pointer; }
+.newyear-card-actions button:hover, .newyear-card-actions button:focus-visible { background: #f0e7d2; outline: none; }
+
 #toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a1a; color: #d4af37; font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700; padding: 12px 24px; border-radius: 30px; opacity: 0; transition: opacity 0.3s, transform 0.3s; z-index: 4000; pointer-events: none; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -204,7 +245,7 @@ h1 { font-family: 'Montserrat', sans-serif; color: #1a1a1a; text-transform: uppe
 /* Point 1 — intro-text: centré avec marges symétriques pour éviter les icônes */
 @media (max-width: 600px) {
     .intro-text { padding-left: 60px; padding-right: 60px; box-sizing: border-box; text-align: center; }
-    .msg-content { text-align: left; text-align-last: left; }
+    .msg-content { text-align: justify; text-align-last: left; }
     .copy-btn { animation-duration: 4s; animation-iteration-count: 2; }
     .message-card audio { height: 44px !important; }
 }
