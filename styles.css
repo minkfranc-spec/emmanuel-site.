@@ -95,6 +95,7 @@ html[lang="fr"] .msg-content { hyphens: auto; -webkit-hyphens: auto; }
 .notif-badge { position: absolute; top: -5px; right: -5px; background: #e74c3c; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; font-family: 'Montserrat'; font-weight: 900; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border: 1px solid #fff; }
 
 .archive-section { display: none; width: 92%; max-width: 500px; margin: 20px auto; padding-bottom: 40px; }
+#titres-liste { scroll-margin-top: 16px; }
 .archive-nav-btns { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; }
 .nav-btn { font-family: 'Montserrat', sans-serif; background: white; border: 2px solid var(--or-texte); color: var(--or-texte); padding: 10px 15px; border-radius: 30px; cursor: pointer; font-weight: 900; font-size: 11px; text-transform: uppercase; transition: 0.3s; }
 .nav-btn.active { background: var(--or-decoration); color: #1a1a1a; }

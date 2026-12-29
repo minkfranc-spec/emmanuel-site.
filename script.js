@@ -1825,6 +1825,14 @@ function afficherTitresDuMois(numMois, btn) {
         return;
     }
     liste.innerHTML = filtered.map(msg => `<div class="titre-archive-item" onclick="voirDetail(${msg.id}, 'chrono', ${numMois})">${t(msg, 'titre')}</div>`).join('');
+    const premierTitre = liste.querySelector('.titre-archive-item');
+    if (premierTitre) {
+        const cadre = premierTitre.getBoundingClientRect();
+        if (cadre.bottom <= 0 || cadre.top >= window.innerHeight) {
+            const doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            liste.scrollIntoView({ behavior: doux ? 'smooth' : 'instant', block: 'start' });
+        }
+    }
 }
 
 function normaliserRechercheAccueil(valeur) {
