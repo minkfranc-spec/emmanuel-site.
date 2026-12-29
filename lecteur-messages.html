@@ -1024,6 +1024,13 @@
         return (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
       }
 
+      function resolveTodayKey(todayKey, list) {
+        if (todayKey !== '02-29') return todayKey;
+        const hasFeb29 = (Array.isArray(list) ? list : [])
+          .some((m) => m && cleMoisJour(m.date) === '02-29');
+        return hasFeb29 ? '02-29' : '02-28';
+      }
+
       function trierParMoisJourDecroissant(a, b) {
         const cleA = cleMoisJour(a && a.date);
         const cleB = cleMoisJour(b && b.date);
@@ -1073,10 +1080,11 @@
         const btn = document.getElementById('today-btn');
         const todayStr = dateAujourdhuiWAT();
         const todayKey = cleMoisJour(todayStr);
+        let effectiveTodayKey = resolveTodayKey(todayKey, messages);
 
         // 1. Recherche d'abord dans messages (déjà filtrés en clé MM-JJ)
         const allAvailable = selectMessagesPublies(messages, todayStr);
-        let candidate = allAvailable.find((m) => cleMoisJour(m.date) === todayKey);
+        let candidate = allAvailable.find((m) => cleMoisJour(m.date) === effectiveTodayKey);
 
         // Si aucun message n'a le jour+mois exact du jour, prendre le plus récent <= aujourd'hui
         if (!candidate && allAvailable.length) {
@@ -1115,9 +1123,11 @@
           const list = Array.isArray(data?.messages) ? data.messages : [];
           const eligible = selectMessagesPublies(list, todayStr);
           if (eligible.length) {
-            const todayFromData = eligible.find((m) => cleMoisJour(m.date) === todayKey);
+            const dataTodayKey = resolveTodayKey(todayKey, list);
+            const todayFromData = eligible.find((m) => cleMoisJour(m.date) === dataTodayKey);
             if (todayFromData) {
               candidate = todayFromData;
+              effectiveTodayKey = dataTodayKey;
             } else if (!candidate) {
               candidate = eligible[0];
             }
@@ -1129,7 +1139,7 @@
         if (!candidate) return;
 
         todayMessage = candidate;
-        const isToday = cleMoisJour(todayMessage.date) === todayKey;
+        const isToday = cleMoisJour(todayMessage.date) === effectiveTodayKey;
 
         btn.textContent = '●';
         btn.className = isToday ? 'today-yes' : 'today-no';
